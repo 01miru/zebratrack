@@ -1,0 +1,241 @@
+# ZebraTrack — backend Django
+
+Samodzielny kolektor danych dla skryptu ZebraTrack. Odbiera żądania HTTPS POST
+wysyłane przez przeglądarkę, waliduje je i zapisuje do bazy. Nie wymaga PHP:
+rozszerzenia .php w adresach zachowano wyłącznie dla zgodności z istniejącym JS.
+
+## 1. Uruchomienie lokalne
+
+Wymagania: Python 3.10+ (zalecany Python 3.12), pip.
+
+```bash
+python -m venv .venv
+# Linux / macOS:
+source .venv/bin/activate
+# Windows PowerShell (zamiast poprzedniej komendy):
+# .venv\Scripts\Activate.ps1
+
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Dane lokalne zapisywane są w pliku db.sqlite3. Panel admina:
+http://127.0.0.1:8000/admin/. Sprawdzenie procesu:
+http://127.0.0.1:8000/health/ (nie jest to test połączenia z bazą).
+
+## 2. Dodaj projekt i jego domenę
+
+```bash
+python manage.py create_tracking_project "Mój sklep" --origin https://sklep.example.pl --origin https://www.sklep.example.pl
+```
+
+Zastąp przykładowe domeny własnymi. Komenda wypisze ID projektu.
+Możesz też utworzyć projekt i dodać dozwolone Origin w panelu Django.
+Origin to protokół + domena i ewentualny port; bez ścieżki.
+Każdy projekt ma własną listę dozwolonych witryn.
+
+## 3. Podłącz skrypt
+
+Do paczki dołączony jest wcześniejszy frontend w frontend/zebratrack.js.
+Na początku pliku uzupełnij:
+
+```javascript
+var CONFIG = {
+  apiBaseUrl: 'https://analytics.example.pl',
+  projectId: 1, // rzeczywisty numer projektu z Django
+  privacyMode: 'consent',
+  endpoints: {
+    pageview: '/api/pageview-track.php',
+    ads: '/api/ads-track.php',
+    conversion: '/api/conversion-track.php',
+    booksy: '/api/booksy-trace.php'
+  }
+};
+```
+
+Wstaw skrypt na swoją stronę (np. przez GTM albo tag script).
+Frontend wymaga rzeczywistego adresu HTTPS API. Lokalny serwer runserver
+obsługuje HTTP; testy lokalne wykonuj curl, a integrację przeglądarkową
+przez prawidłowo skonfigurowany serwer HTTPS. Tryb consent wysyła
+zdarzenia dopiero po uzyskaniu zgody. Własny banner może wywołać
+window.zebraTrackConsent(true) przy zgodzie i false przy odmowie/cofnięciu.
+Nie włączaj trybu standard bez zweryfikowania wymagań prywatności.
+
+## 4. API
+
+Każdy endpoint przyjmuje POST application/x-www-form-urlencoded.
+Wymagane: nagłówek Origin odpowiadający dozwolonej domenie projektu,
+project_id, session_id oraz url (adres strony o tym samym Origin).
+Żądanie nie wymaga cookies ani tokenu CSRF. CORS dopuszcza wyłącznie
+domeny z listy konkretnego projektu. Są to publiczne endpointy zapisu,
+a nie uwierzytelnione endpointy płatności.
+
+| Endpoint | Pozostałe pola |
+|---|---|
+| /api/pageview-track.php | visitor_id, ad_session_id, referrer, title, event=pageview/leave |
+| /api/ads-track.php | referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, gclid, fbclid, msclkid, ttclid, dclid, twclid |
+| /api/conversion-track.php | visitor_id, ad_session_id, event_type, event_value, event_label, items (tablica JSON, najwyżej 50 produktów) |
+| /api/booksy-trace.php | w, trace (wysokości oddzielone przecinkiem), done (1/0/puste), steps (time,login) |
+
+**Ważne:** w endpointcie reklamowym pole session_id to identyfikator
+sesji reklamowej AD_SESSION_ID, a nie zwykła sesja. Powiązanie:
+AdVisit.session_id = Conversion.ad_session_id i PageView.ad_session_id
+w obrębie tego samego projektu. Nie łącz rekordów różnych projektów.
+
+API zwraca HTTP 201 wraz z {"ok":true,"id":...} po zapisaniu danych.
+Błędy: 400 (walidacja), 403 (projekt/domena), 405 (metoda),
+413 (limity), 415 (typ treści). OPTIONS obsługuje CORS. Dopuszczalny
+rozmiar żądania 128 KiB, maksymalnie 100 parametrów.
+Nie ma automatycznego ponawiania wygasłych żądań.
+
+### Przykładowe lokalne testy curl (Linux/macOS)
+
+Zakładamy projekt o ID 1 i dozwolony Origin https://sklep.example.pl.
+
+```bash
+curl -i http://127.0.0.1:8000/api/pageview-track.php \
+  -H 'Origin: https://sklep.example.pl' \
+  --data-urlencode 'project_id=1' \
+  --data-urlencode 'url=https://sklep.example.pl/produkt?utm_source=google' \
+  --data-urlencode 'session_id=s_demo' \
+  --data-urlencode 'visitor_id=v_demo' \
+  --data-urlencode 'ad_session_id=ad_demo' \
+  --data-urlencode 'title=Produkt' \
+  --data-urlencode 'event=pageview'
+
+curl -i http://127.0.0.1:8000/api/ads-track.php \
+  -H 'Origin: https://sklep.example.pl' \
+  --data-urlencode 'project_id=1' \
+  --data-urlencode 'url=https://sklep.example.pl/?utm_source=google' \
+  --data-urlencode 'session_id=ad_demo' \
+  --data-urlencode 'utm_source=google' \
+  --data-urlencode 'utm_campaign=test' \
+  --data-urlencode 'gclid=test-click-id'
+
+curl -i http://127.0.0.1:8000/api/conversion-track.php \
+  -H 'Origin: https://sklep.example.pl' \
+  --data-urlencode 'project_id=1' \
+  --data-urlencode 'url=https://sklep.example.pl/dziekujemy' \
+  --data-urlencode 'session_id=s_demo' \
+  --data-urlencode 'visitor_id=v_demo' \
+  --data-urlencode 'ad_session_id=ad_demo' \
+  --data-urlencode 'event_type=purchase' \
+  --data-urlencode 'event_value=199.90' \
+  --data-urlencode 'event_label=PLN 199.90 #12345' \
+  --data-urlencode 'items=[{"id":"P1","vid":"V1","name":"Koszulka","variant":"M","price":99.95,"qty":2}]'
+
+curl -i http://127.0.0.1:8000/api/booksy-trace.php \
+  -H 'Origin: https://sklep.example.pl' \
+  --data-urlencode 'project_id=1' \
+  --data-urlencode 'url=https://sklep.example.pl/rezerwacje' \
+  --data-urlencode 'session_id=s_demo' \
+  --data-urlencode 'w=800' \
+  --data-urlencode 'trace=1600,850,650' \
+  --data-urlencode 'steps=time,login' \
+  --data-urlencode 'done=1'
+```
+
+## 5. Struktura danych
+
+| Model (tabela Django) | Obszar |
+|---|---|
+| Project (tracking_project) | konfiguracja projektu, aktywność |
+| ProjectOrigin (tracking_projectorigin) | dozwolone Origin danego projektu |
+| PageView (tracking_pageview) | odsłony i leave, tytuł, referrer, źródło, identyfikatory |
+| AdVisit (tracking_advisit) | kampanie, parametry UTM i click ID |
+| Conversion (tracking_conversion) | typ, wartość, etykieta, kwota, waluta, referencja zamówienia |
+| ConversionItem (tracking_conversionitem) | pozycje konwersji, ID i wariant, nazwa, cena jednostkowa, ilość, URL produktu |
+| BooksyTrace (tracking_booksytrace) | wymiary, etapy, stan rezerwacji |
+
+Wszystkie rekordy zdarzeń mają czas odebrania przez serwer i klucz
+obcy projektu. Konwersja i jej produkty zapisywane są w jednej
+transakcji. Ceny i ilości są zapisane przez DecimalField (4 miejsca
+po przecinku), a oryginalna wartość konwersji pozostaje również tekstem.
+Kwota zakupu i waluta są danymi zgłoszonymi przez przeglądarkę. Waluta
+i numer zamówienia są parsowane pomocniczo z etykiety, jeśli są dostępne.
+
+Obsługiwane typy konwersji: phone_click, email_click, ai_button,
+external_link, social_exit, booking_click, booking_complete,
+booking_step, add_to_cart, purchase, form_submit, checkout_step, account_form.
+
+Zadbano o indeksy czasu, projektu, sesji oraz identyfikatora reklamowego.
+Prosta klasyfikacja odsłon rozróżnia ad_signal (sam sygnał kliknięcia,
+nie dowód płatnej reklamy), campaign, ai, internal, direct, referral.
+Panel /admin/ wyświetla wszystkie modele, z filtrami i wyszukiwaniem.
+Konta staff z nadanym dostępem do modeli widzą wszystkie projekty;
+to nie jest panel klientów z izolacją użytkowników na poziomie projektu.
+
+## 6. PostgreSQL i produkcja
+
+SQLite jest do lokalnego developmentu. Przy równoległym ruchu
+zastosuj PostgreSQL i zainstaluj:
+
+```bash
+python -m pip install -r requirements-postgres.txt
+```
+
+Utwórz bazę, użytkownika i ustaw zmienne środowiskowe, np.:
+
+```bash
+export DJANGO_DEBUG=0
+export DJANGO_SECRET_KEY='TU_WSTAW_WLASNY_DLUGI_LOSOWY_SEKRET'
+export DJANGO_ALLOWED_HOSTS='analytics.example.pl'
+export POSTGRES_DB='zebratrack'
+export POSTGRES_USER='zebratrack'
+export POSTGRES_PASSWORD='TU_WLASNE_HASLO'
+export POSTGRES_HOST='127.0.0.1'
+export POSTGRES_PORT='5432'
+# Dla zdalnego PostgreSQL z certyfikatem ustaw SSL odpowiednio do dostawcy.
+# export POSTGRES_SSLMODE='verify-full'
+
+python manage.py migrate
+python manage.py collectstatic --noinput
+python manage.py check --deploy
+gunicorn config.wsgi:application --bind 127.0.0.1:8000
+```
+
+Uruchom Gunicorn za własnym reverse proxy z TLS, np. Nginx.
+Proxy musi serwować /static/ bezpośrednio z katalogu staticfiles/
+i kierować pozostałe ścieżki do Gunicorn. Jeśli proxy usuwa
+przychodzące X-Forwarded-Proto i ustawia własny prawdziwy nagłówek,
+ustaw DJANGO_TRUST_PROXY_HTTPS=1. Bez tego ustawienia przy terminacji
+TLS na proxy automatyczne przekierowanie HTTPS może zapętlić żądania.
+Nie ufaj nagłówkom ustawianym przez niezaufanych klientów.
+
+Przed wystawieniem publicznym:
+- skonfiguruj limity liczby żądań oraz rozmiaru body na reverse proxy
+  (np. 128 KiB dla /api/), monitoring i kopie zapasowe DB;
+- zabezpiecz prywatny panel admina, konta staff, sekrety oraz dostęp do DB;
+- skonfiguruj okres usuwania danych i procedury realizacji żądań użytkowników;
+- dostosuj Content-Security-Policy connect-src na witrynie do adresu API;
+- sprawdź zachowanie CMP, aktualizacje zależności i rzeczywistą integrację sklepów;
+- dostosuj HSTS do własnej konfiguracji TLS i zweryfikuj wyniki check --deploy.
+
+Nie zapisujemy adresu IP ani user agent. URL oczyszczamy z fragmentów
+i parametrów poza listą marketingową, ale tytuły, ścieżki, etykiety
+i wartości UTM nadal mogą zawierać dane osobowe przekazane przez klienta.
+Weryfikacja Origin ogranicza ruch z obcych witryn w przeglądarce,
+ale nie uwierzytelnia nadawcy poza przeglądarką: nagłówek i publiczny
+ID projektu można podrobić. Dla ochrony przed nadużyciami potrzebny
+jest rate limiting i monitoring. Nie należy traktować zgłoszenia
+purchase jako niepodważalnego potwierdzenia zapłaty. Docelowo używaj
+zweryfikowanych eventów serwerowych i uwierzytelnionych webhooków,
+jeśli rozliczasz przychód lub prowizję. Backend celowo zachowuje wszystkie
+zaakceptowane zdarzenia; nie eliminuje identycznych żądań według zgadywanej
+sygnatury (mogą oznaczać odrębne kliknięcia), nie ma event_id z istniejącego JS.
+Nie ma też gotowych raportów BI ani infrastruktury kolejkowej.
+
+## 7. Testy
+
+```bash
+python manage.py test
+python manage.py makemigrations --check --dry-run
+python manage.py check
+```
+
+Dołączone testy sprawdzają wszystkie cztery endpointy, typy konwersji,
+pozycje zamówień, powiązania identyfikatorów, brak kwoty, CORS,
+filtrowanie URL, błędne dane i limity. Testy uruchomiono na Django 5.2
+i SQLite. Nie testowano zewnętrznego wdrożenia HTTPS ani PostgreSQL.
