@@ -18,10 +18,7 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "ZebraTrack — administracja"
-admin.site.site_title = "ZebraTrack"
-admin.site.index_title = "Dane analityczne"
-
+# Nagłówki panelu konfiguruje słownik UNFOLD w config/settings.py.
 
 urlpatterns = [
     path("admin/", admin.site.urls),

@@ -7,6 +7,8 @@ Domyślne wartości służą wyłącznie do lokalnego developmentu.
 import os
 from pathlib import Path
 
+from django.urls import reverse_lazy
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -43,6 +45,9 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = ZEBRATRACK_MAX_BODY
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 100
 
 INSTALLED_APPS = [
+    # Unfold musi być przed django.contrib.admin, aby nadpisać jego szablony.
+    "unfold",
+    "unfold.contrib.filters",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -51,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.tracking",
     "apps.healthcheck",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [
@@ -92,6 +98,9 @@ if os.environ.get("POSTGRES_DB"):
             "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
             "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            # Trwałe połączenia: proces Passengera nie łączy się z DB od nowa przy każdym żądaniu.
+            "CONN_MAX_AGE": int(os.environ.get("POSTGRES_CONN_MAX_AGE", "60")),
+            "CONN_HEALTH_CHECKS": True,
             "OPTIONS": ({"sslmode": os.environ["POSTGRES_SSLMODE"]} if os.environ.get("POSTGRES_SSLMODE") else {}),
         }
     }
@@ -119,6 +128,81 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Panel administracyjny (django-unfold).
+UNFOLD = {
+    "SITE_TITLE": "ZebraTrack",
+    "SITE_HEADER": "ZebraTrack",
+    "SITE_SUBHEADER": "Dane analityczne",
+    "SITE_SYMBOL": "monitoring",
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": False,
+    "SIDEBAR": {
+        "show_search": True,
+        "show_all_applications": True,
+        "navigation": [
+            {
+                "title": "Konfiguracja",
+                "items": [
+                    {
+                        "title": "Projekty",
+                        "icon": "folder",
+                        "link": reverse_lazy("admin:tracking_project_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Zdarzenia",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Odsłony",
+                        "icon": "visibility",
+                        "link": reverse_lazy("admin:tracking_pageview_changelist"),
+                    },
+                    {
+                        "title": "Wizyty z reklam",
+                        "icon": "campaign",
+                        "link": reverse_lazy("admin:tracking_advisit_changelist"),
+                    },
+                    {
+                        "title": "Konwersje",
+                        "icon": "shopping_cart",
+                        "link": reverse_lazy("admin:tracking_conversion_changelist"),
+                    },
+                    {
+                        "title": "Pozycje konwersji",
+                        "icon": "list_alt",
+                        "link": reverse_lazy("admin:tracking_conversionitem_changelist"),
+                    },
+                    {
+                        "title": "Ślady Booksy",
+                        "icon": "route",
+                        "link": reverse_lazy("admin:tracking_booksytrace_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Użytkownicy",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Użytkownicy",
+                        "icon": "person",
+                        "link": reverse_lazy("admin:auth_user_changelist"),
+                        "permission": lambda request: request.user.has_perm("auth.view_user"),
+                    },
+                    {
+                        "title": "Grupy",
+                        "icon": "group",
+                        "link": reverse_lazy("admin:auth_group_changelist"),
+                        "permission": lambda request: request.user.has_perm("auth.view_group"),
+                    },
+                ],
+            },
+        ],
+    },
+}
 
 # Ustawienia bezpieczeństwa włączane poza trybem DEBUG (patrz `manage.py check --deploy`).
 if not DEBUG:

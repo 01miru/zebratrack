@@ -1,7 +1,9 @@
 from decimal import Decimal
+import io
 import json
 from urllib.parse import urlencode
 
+from django.core.management import call_command
 from django.test import TestCase, Client
 from django.urls import reverse
 from .models import Project, ProjectOrigin, PageView, AdVisit, Conversion, ConversionItem, BooksyTrace
@@ -186,6 +188,35 @@ class CollectorTests(TestCase):
         self.assertEqual(
             self.client.options(reverse("tracking:pageview"), HTTP_ORIGIN="https://attacker.example").status_code, 403
         )
+
+    def test_preflight_max_age(self):
+        result = self.client.options(reverse("tracking:pageview"), HTTP_ORIGIN=self.origin)
+        self.assertEqual(result["Access-Control-Max-Age"], "86400")
+
+    def test_origin_check_queries_each_request(self):
+        payload = dict(self.identifying, event="pageview")
+        for _ in range(2):
+            with self.assertNumQueries(2):
+                self.assert_saved(self.send("pageview", payload))
+
+    def test_new_project_origin_accepted_immediately(self):
+        self.origin = "https://new.example.test"
+        call_command("create_tracking_project", "New shop", origin=[self.origin], stdout=io.StringIO())
+        project = Project.objects.get(name="New shop")
+        self.common["project_id"] = str(project.pk)
+        self.common["url"] = self.origin + "/"
+        self.assert_saved(self.send("pageview", dict(self.identifying, event="pageview")))
+
+    def test_project_change_takes_effect_immediately(self):
+        payload = dict(self.identifying, event="pageview")
+        self.assert_saved(self.send("pageview", payload))
+        self.project.is_active = False
+        self.project.save()
+        self.assertEqual(self.send("pageview", payload).status_code, 403)
+        ProjectOrigin.objects.filter(project=self.project).delete()
+        self.project.is_active = True
+        self.project.save()
+        self.assertEqual(self.send("pageview", payload).status_code, 403)
 
     def test_malformed_items_and_atomicity(self):
         for items in (
