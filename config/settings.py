@@ -1,6 +1,6 @@
 """Ustawienia Django dla projektu ZebraTrack.
 
-Konfiguracja produkcyjna pochodzi ze zmiennych środowiskowych (patrz README, sekcja 6).
+Konfiguracja produkcyjna pochodzi ze zmiennych środowiskowych lub pliku .env (patrz README, sekcja 6).
 Domyślne wartości służą wyłącznie do lokalnego developmentu.
 """
 
@@ -9,8 +9,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.urls import reverse_lazy
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Zmienne z pliku .env w katalogu projektu (jeśli istnieje). Nie nadpisują zmiennych
+# już ustawionych w środowisku procesu (systemd, docker, panel hostingu).
+load_dotenv(BASE_DIR / ".env")
 
 
 def env_bool(name: str, default: bool) -> bool:
@@ -154,7 +159,6 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -254,3 +258,7 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     if env_bool("DJANGO_TRUST_PROXY_HTTPS", False):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+
+STATIC_ROOT = os.path.join(BASE_DIR, "public", "static")
+MEDIA_ROOT = os.path.join(BASE_DIR, "public", "media")

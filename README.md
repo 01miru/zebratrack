@@ -215,27 +215,34 @@ w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
 ## 6. PostgreSQL i produkcja
 
 SQLite jest do lokalnego developmentu. Przy równoległym ruchu
-zastosuj PostgreSQL i zainstaluj:
+zastosuj PostgreSQL (sterownik `psycopg` jest już w `requirements.txt`).
+Django używa PostgreSQL, gdy ustawiona jest zmienna `POSTGRES_DB`;
+bez niej po cichu wraca do pliku `db.sqlite3`.
 
-```bash
-python -m pip install -r requirements-postgres.txt
+Utwórz bazę i użytkownika, a konfigurację zapisz w pliku `.env`
+w katalogu projektu (obok `manage.py`). Plik jest wczytywany w
+`config/settings.py` i nie trafia do repozytorium. Zmienne ustawione
+już w środowisku procesu (systemd, docker, panel hostingu) mają
+pierwszeństwo przed `.env`.
+
+```env
+DJANGO_DEBUG=0
+DJANGO_SECRET_KEY=TU_WSTAW_WLASNY_DLUGI_LOSOWY_SEKRET
+DJANGO_ALLOWED_HOSTS=analytics.example.pl
+# Adres API wstawiany do skryptu
+ZEBRATRACK_PUBLIC_URL=https://analytics.example.pl
+POSTGRES_DB=zebratrack
+POSTGRES_USER=zebratrack
+POSTGRES_PASSWORD=TU_WLASNE_HASLO
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5432
+# Dla zdalnego PostgreSQL z certyfikatem ustaw SSL odpowiednio do dostawcy.
+# POSTGRES_SSLMODE=verify-full
 ```
 
-Utwórz bazę, użytkownika i ustaw zmienne środowiskowe, np.:
+Następnie:
 
 ```bash
-export DJANGO_DEBUG=0
-export DJANGO_SECRET_KEY='TU_WSTAW_WLASNY_DLUGI_LOSOWY_SEKRET'
-export DJANGO_ALLOWED_HOSTS='analytics.example.pl'
-export ZEBRATRACK_PUBLIC_URL='https://analytics.example.pl'  # adres API wstawiany do skryptu
-export POSTGRES_DB='zebratrack'
-export POSTGRES_USER='zebratrack'
-export POSTGRES_PASSWORD='TU_WLASNE_HASLO'
-export POSTGRES_HOST='127.0.0.1'
-export POSTGRES_PORT='5432'
-# Dla zdalnego PostgreSQL z certyfikatem ustaw SSL odpowiednio do dostawcy.
-# export POSTGRES_SSLMODE='verify-full'
-
 python manage.py migrate
 python manage.py collectstatic --noinput
 python manage.py check --deploy
