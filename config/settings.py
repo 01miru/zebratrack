@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "apps.tracking",
     "apps.healthcheck",
+    "apps.analytics",
     "apps.accounts",
 ]
 
@@ -148,6 +149,18 @@ UNFOLD = {
                         "title": "Projekty",
                         "icon": "folder",
                         "link": reverse_lazy("admin:tracking_project_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Analiza",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Analiza SEO",
+                        "icon": "query_stats",
+                        "link": reverse_lazy("analytics:seo_dashboard"),
+                        "permission": lambda request: request.user.has_perm("tracking.view_project"),
                     },
                 ],
             },
