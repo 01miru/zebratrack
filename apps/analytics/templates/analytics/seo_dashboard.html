@@ -1,0 +1,129 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <style>
+        .zt-chart { height: 280px; }
+        .zt-dot { display: inline-block; width: 10px; height: 10px; border-radius: 9999px; }
+        .zt-cell-wrap td { white-space: normal; word-break: break-word; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not report %}
+        {% component "unfold/components/card.html" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć analizę.
+        {% endcomponent %}
+    {% else %}
+        <p class="text-subtle mb-4">
+            {{ report.project.name }} · {{ period_label }} · zmiany względem poprzednich {{ report.period.days }} dni
+        </p>
+
+        <div class="grid gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
+            {% for kpi in kpis %}
+                {% component "unfold/components/card.html" with size="md" %}
+                    <div class="flex flex-col gap-2" {% if kpi.hint %}title="{{ kpi.hint }}"{% endif %}>
+                        <span class="text-subtle">{{ kpi.label }}{% if kpi.hint %} ⓘ{% endif %}</span>
+                        <span class="font-semibold text-2xl text-important tabular-nums">{{ kpi.value }}</span>
+                        <span class="text-xs {{ kpi.color }}">{{ kpi.delta }}</span>
+                    </div>
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+
+        {% if not report.summary.sessions %}
+            {% component "unfold/components/card.html" %}
+                Brak odsłon w wybranym okresie. Sprawdź, czy skrypt trackera jest zainstalowany i ma zgodę na wysyłkę.
+            {% endcomponent %}
+        {% else %}
+            <div class="grid gap-4 mb-6 lg:grid-cols-3">
+                {% component "unfold/components/card.html" with title="Sesje dziennie wg kanału" class="lg:col-span-2" %}
+                    <div class="zt-chart">
+                        {% component "unfold/components/chart/line.html" with data=trend_chart %}{% endcomponent %}
+                    </div>
+                {% endcomponent %}
+
+                {% component "unfold/components/card.html" with title="Udział kanałów" %}
+                    <div class="zt-chart">
+                        <div class="relative w-full h-full">
+                            <canvas class="chart" data-type="doughnut" data-value="{{ channels_chart }}"></canvas>
+                        </div>
+                    </div>
+                    <ul class="flex flex-col gap-2 mt-6">
+                        {% for item in legend %}
+                            <li class="flex items-center gap-2">
+                                <span class="zt-dot" style="background: {{ item.color }}"></span>
+                                <span class="grow">{{ item.label }}</span>
+                                <span class="tabular-nums">{{ item.value }}</span>
+                                <span class="text-subtle tabular-nums">{{ item.share }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endcomponent %}
+            </div>
+
+            <div class="mb-6 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title="Strony docelowe" description="Strony, od których zaczynały się sesje (adres bez parametrów UTM), top 25." %}
+                    {% component "unfold/components/table.html" with table=landing_table card_included=1 striped=1 %}{% endcomponent %}
+                {% endcomponent %}
+            </div>
+
+            <div class="grid gap-4 mb-6 lg:grid-cols-3 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title="Wyszukiwarki" description="Ruch organiczny wg wyszukiwarki." %}
+                    {% component "unfold/components/table.html" with table=sources.search card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Asystenci AI" description="ChatGPT, Perplexity, Gemini i inne." %}
+                    {% component "unfold/components/table.html" with table=sources.ai card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Domeny odsyłające" description="Odesłania i social media, top 15." %}
+                    {% component "unfold/components/table.html" with table=sources.referrers card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+            </div>
+
+            <div class="grid gap-4 mb-6 lg:grid-cols-2 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title="Konwersje wg kanału wejścia" description="Konwersja przypisana do kanału, z którego zaczęła się sesja. „Nieznany” = sesja spoza okresu." %}
+                    {% component "unfold/components/table.html" with table=conversions.channels card_included=1 %}{% endcomponent %}
+                    {% if conversions.mixed_currencies %}
+                        <p class="text-xs text-subtle mt-6">Uwaga: przychód sumuje kwoty w różnych walutach.</p>
+                    {% endif %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Konwersje wg typu" %}
+                    {% component "unfold/components/table.html" with table=conversions.kinds card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+            </div>
+
+            <h2 class="font-semibold text-important text-sm mb-4">
+                Audyt tytułów · {{ report.titles.pages }} stron z odsłonami
+            </h2>
+            <div class="grid gap-4 mb-6 lg:grid-cols-2 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title="Strony bez tytułu" %}
+                    {% component "unfold/components/table.html" with table=titles.missing card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Zduplikowane tytuły" description="Ten sam tytuł na kilku stronach." %}
+                    {% component "unfold/components/table.html" with table=titles.duplicates card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Zmienne tytuły" description="Strona miała w okresie kilka różnych tytułów." %}
+                    {% component "unfold/components/table.html" with table=titles.inconsistent card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Za długie tytuły" description="Powyżej 60 znaków — mogą być ucięte w wynikach wyszukiwania." %}
+                    {% component "unfold/components/table.html" with table=titles.too_long card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

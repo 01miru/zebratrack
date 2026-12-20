@@ -68,8 +68,9 @@ quote-style = "double"
 docstring-code-format = true
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings"
-python_files = ["tests.py", "test_*.py"]
+DJANGO_SETTINGS_MODULE = "config.settings_test"
+python_files = ["test_*.py"]
+testpaths = ["apps"]
 
 [tool.pyright]
 # Używane przez Pylance (VS Code) oraz pyright w CLI.

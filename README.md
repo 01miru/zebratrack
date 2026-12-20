@@ -182,6 +182,23 @@ Panel /admin/ wyświetla wszystkie modele, z filtrami i wyszukiwaniem.
 Konta staff z nadanym dostępem do modeli widzą wszystkie projekty;
 to nie jest panel klientów z izolacją użytkowników na poziomie projektu.
 
+### Analiza SEO
+
+Strona /admin/analytics/seo/ (menu „Analiza” → „Analiza SEO” albo link
+w liście projektów) pokazuje raport dla wybranego projektu za ostatnie
+7, 28 lub 90 dni, z porównaniem KPI do poprzedniego okresu: sesje,
+odsłony, odwiedzający, ruch z wyszukiwarek i asystentów AI, odrzucenia,
+konwersje, trend dzienny wg kanału, strony docelowe, wyszukiwarki,
+domeny odsyłające, konwersje wg kanału wejścia i audyt tytułów (brak,
+duplikaty, zmienne, ponad 60 znaków). Wymaga uprawnienia
+tracking.view_project.
+
+Wyszukiwarki i social media są rozpoznawane podczas generowania raportu
+po hoście odsyłającym rekordów referral (apps/analytics/channels.py),
+więc obejmuje to także dane zebrane wcześniej. Sesja to session_id
+trackera; jej kanał i strona wejścia wynikają z pierwszej odsłony
+w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
+
 ## 6. PostgreSQL i produkcja
 
 SQLite jest do lokalnego developmentu. Przy równoległym ruchu
@@ -245,11 +262,13 @@ Nie ma też gotowych raportów BI ani infrastruktury kolejkowej.
 ## 7. Testy
 
 ```bash
-python manage.py test
+uv run pytest
 python manage.py makemigrations --check --dry-run
 python manage.py check
 ```
 
+Testy (pytest) leżą w pakietach `apps/<app>/tests/`, podzielonych jak kod:
+`services/`, `views/` i pliki `test_<moduł>.py` dla pozostałych modułów.
 Dołączone testy sprawdzają wszystkie cztery endpointy, typy konwersji,
 pozycje zamówień, powiązania identyfikatorów, brak kwoty, CORS,
 filtrowanie URL, błędne dane i limity. Testy uruchomiono na Django 5.2

@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.contrib.filters.admin import (
     BooleanRadioFilter,
@@ -23,12 +25,18 @@ class OriginInline(TabularInline):
 class ProjectAdmin(ModelAdmin):
     """Panel administracyjny projektów."""
 
-    list_display = ("id", "name", "is_active", "created_at")
+    list_display = ("id", "name", "is_active", "created_at", "seo_link")
     list_display_links = ("id", "name")
     list_filter = (("is_active", BooleanRadioFilter),)
     search_fields = ("name",)
     inlines = [OriginInline]
     warn_unsaved_form = True
+
+    @display(description="Analiza")
+    def seo_link(self, obj):
+        """Zwraca link do dashboardu SEO projektu."""
+        url = f"{reverse('analytics:seo_dashboard')}?project={obj.pk}"
+        return format_html('<a href="{}" class="text-primary-600 dark:text-primary-500">Analiza SEO</a>', url)
 
 
 class ReadOnlyAdmin(ModelAdmin):

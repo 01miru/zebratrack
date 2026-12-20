@@ -1,0 +1,21 @@
+import pytest
+from django.core.exceptions import ValidationError
+
+from apps.tracking.models import ProjectOrigin
+
+pytestmark = pytest.mark.django_db
+
+
+def test_origin_normalized_on_save(project):
+    origin = ProjectOrigin.objects.create(project=project, origin="https://EXAMPLE.test:443/")
+    assert origin.origin == "https://example.test"
+
+
+def test_origin_clean_reports_invalid(project):
+    with pytest.raises(ValidationError) as exc:
+        ProjectOrigin(project=project, origin="https://example.test/path").clean()
+    assert "origin" in exc.value.message_dict
+
+
+def test_project_str(project):
+    assert str(project) == f"Test shop (#{project.pk})"

@@ -26,12 +26,29 @@
 - Przekroczenie rozbij na mniejsze metody; nie podnoś limitu i nie dodawaj `# noqa: C901` bez uzasadnienia.
 - Sprawdzenie: `uv run ruff check .` (część standardowego zestawu kontroli).
 
+## Testy
+
+- Testy piszemy w **pytest** (`pytest-django`): funkcje `test_*` i fixture'y, a nie klasy `TestCase`; dostęp do bazy przez
+  `@pytest.mark.django_db` (lub `pytestmark` w module), warianty danych przez `@pytest.mark.parametrize`, a nie pętle
+  ani `subTest`.
+- Każda aplikacja ma pakiet `tests/` (z `__init__.py`), nigdy pojedynczy plik `tests.py`.
+- Struktura `tests/` odwzorowuje strukturę kodu, a każda funkcjonalność jest testowana osobno:
+  - `tests/services/test_<moduł>.py` – serwisy wywoływane bezpośrednio (`Serwis.call(...)`), bez HTTP;
+  - `tests/views/test_<moduł>.py` – warstwa HTTP przez klienta testowego (statusy, nagłówki, uprawnienia, szablony);
+  - `tests/test_<moduł>.py` dla pozostałych modułów aplikacji (`test_validation.py`, `test_models.py`, `test_forms.py`,
+    `test_helpers.py`, `test_urls.py`, `test_admin.py`, `test_commands.py` itd.).
+- Każdy podpakiet testów ma `__init__.py`. Wspólne fixture'y trzymaj w `conftest.py` na najniższym wspólnym poziomie
+  (`tests/conftest.py`, `tests/views/conftest.py`), a nie kopiuj ich między plikami.
+- Testy widoków nie sprawdzają szczegółów logiki biznesowej (należą do testów serwisów); testy serwisów nie używają
+  klienta HTTP.
+- Uruchomienie: `uv run pytest` (konfiguracja w `[tool.pytest.ini_options]` w `pyproject.toml`).
+
 ## Kontrola przed zakończeniem pracy
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run python manage.py test
+uv run pytest
 ```
 
 ## Struktura widoków
