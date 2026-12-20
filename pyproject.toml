@@ -10,6 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "django-stubs>=6.1.3",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
     "ruff>=0.17.8",
@@ -38,6 +39,7 @@ select = [
     "PT",   # flake8-pytest-style
     "T20",  # flake8-print
     "D",    # pydocstyle
+    "C90",  # mccabe - złożoność cyklomatyczna
 ]
 ignore = [
     "D100", "D104", "D105", "D106", "D107",  # brak docstringów w module/pakiecie/klasach Meta/__init__
@@ -45,6 +47,9 @@ ignore = [
     "RUF001", "RUF002", "RUF003",            # polskie znaki diakrytyczne
     "RUF012",                                # atrybuty klas Django (Meta, admin) są mutowalne z konwencji
 ]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -65,3 +70,13 @@ docstring-code-format = true
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["tests.py", "test_*.py"]
+
+[tool.pyright]
+# Używane przez Pylance (VS Code) oraz pyright w CLI.
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+include = ["apps", "config", "manage.py"]
+exclude = ["**/migrations", "**/__pycache__", ".venv"]
+typeCheckingMode = "basic"
+extraPaths = ["."]

@@ -3,10 +3,9 @@ from django.urls import path
 from . import views
 
 app_name = "tracking"
-# Nie zmieniamy rozszerzenia .php: to jedynie ścieżka URL, Django obsługuje ją bez PHP.
 urlpatterns = [
-    path("pageview-track.php", views.pageview, name="pageview"),
-    path("ads-track.php", views.ads, name="ads"),
-    path("conversion-track.php", views.conversion, name="conversion"),
-    path("booksy-trace.php", views.booksy, name="booksy"),
+    path("pageview", views.PageViewView.as_view(), name="pageview"),
+    path("ads", views.AdsView.as_view(), name="ads"),
+    path("conversion", views.ConversionView.as_view(), name="conversion"),
+    path("booksy", views.BooksyView.as_view(), name="booksy"),
 ]

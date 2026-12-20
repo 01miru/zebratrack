@@ -16,7 +16,6 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.http import JsonResponse
 from django.urls import include, path
 
 admin.site.site_header = "ZebraTrack — administracja"
@@ -24,13 +23,8 @@ admin.site.site_title = "ZebraTrack"
 admin.site.index_title = "Dane analityczne"
 
 
-def health(request):
-    """Zwraca prosty status działania usługi."""
-    return JsonResponse({"service": "ZebraTrack", "status": "ok"})
-
-
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/", include("apps.tracking.urls")),
-    path("health/", health),
+    path("collect/", include("apps.tracking.urls")),
+    path("health/", include("apps.healthcheck.urls")),
 ]

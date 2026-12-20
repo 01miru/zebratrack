@@ -10,10 +10,10 @@ var CONFIG = {
   projectId: 0, // ID projektu w TWOIM backendzie, np. 1
   privacyMode: 'consent', // consent | cookieless | standard
   endpoints: {
-    pageview: '/api/pageview-track.php',
-    ads: '/api/ads-track.php',
-    conversion: '/api/conversion-track.php',
-    booksy: '/api/booksy-trace.php'
+    pageview: '/collect/pageview',
+    ads: '/collect/ads',
+    conversion: '/collect/conversion',
+    booksy: '/collect/booksy'
   }
 };
 
@@ -368,7 +368,7 @@ window.addEventListener('message',function(e){try{
 }catch(x){}});
 /* BOOKSY_STEPS_v1 (2026-12-08): kroki rezerwacji w widgecie Booksy. Ramka booksy.com nie pokazuje tresci, wysyla tylko
    wysokosc okna (events.resize) i zamkniecie. Desktop (szerokosc >= 700): lista uslug (>1500 px) -> wybor terminu (760-900)
-   -> logowanie (600-760) = booking_step time/login (mikro, raz na widget). Sekwencja wysokosci idzie do api/booksy-trace.php
+   -> logowanie (600-760) = booking_step time/login (mikro, raz na widget). Sekwencja wysokosci idzie do collect/booksy
    (kalibracja ekranu potwierdzenia, bez danych osobowych) przy zamknieciu okna albo opuszczeniu strony. */
 var ztBkTr={};
 function ztBkT(u){return ztBkTr[u]||(ztBkTr[u]={h:[],w:0,list:0,st:{},sent:0,done:''});}

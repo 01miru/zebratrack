@@ -1,25 +1,32 @@
 # ZebraTrack — backend Django
 
 Samodzielny kolektor danych dla skryptu ZebraTrack. Odbiera żądania HTTPS POST
-wysyłane przez przeglądarkę, waliduje je i zapisuje do bazy. Nie wymaga PHP:
-rozszerzenia .php w adresach zachowano wyłącznie dla zgodności z istniejącym JS.
+wysyłane przez przeglądarkę, waliduje je i zapisuje do bazy. Nie wymaga PHP.
 
 ## 1. Uruchomienie lokalne
 
-Wymagania: Python 3.10+ (zalecany Python 3.12), pip.
+Wymagania: Python 3.14 oraz [uv](https://docs.astral.sh/uv/).
 
 ```bash
-python -m venv .venv
-# Linux / macOS:
-source .venv/bin/activate
-# Windows PowerShell (zamiast poprzedniej komendy):
-# .venv\Scripts\Activate.ps1
-
-python -m pip install -r requirements.txt
+uv sync                      # tworzy .venv i instaluje zależności (z grupą dev)
+source .venv/bin/activate    # Windows PowerShell: .venv\Scripts\Activate.ps1
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
+
+### Edytor: Pylance (VS Code)
+
+Projekt jest przygotowany pod Pylance (rozszerzenie *Python* + *Pylance*).
+Konfiguracja jest w repozytorium:
+
+- `.vscode/settings.json` — interpreter `.venv`, tryb sprawdzania `basic`,
+  pytest i formatowanie Ruff przy zapisie (wymaga rozszerzenia *Ruff*),
+- `[tool.pyright]` w `pyproject.toml` — te same ustawienia dla Pylance/pyright,
+- `django-stubs` (grupa dev) — typy Django dla podpowiedzi i analizy modeli.
+
+Po `uv sync` wybierz interpreter `.venv` (Ctrl+Shift+P → *Python: Select
+Interpreter*), a w razie problemów *Developer: Reload Window*.
 
 Dane lokalne zapisywane są w pliku db.sqlite3. Panel admina:
 http://127.0.0.1:8000/admin/. Sprawdzenie procesu:
@@ -47,13 +54,21 @@ var CONFIG = {
   projectId: 1, // rzeczywisty numer projektu z Django
   privacyMode: 'consent',
   endpoints: {
-    pageview: '/api/pageview-track.php',
-    ads: '/api/ads-track.php',
-    conversion: '/api/conversion-track.php',
-    booksy: '/api/booksy-trace.php'
+    pageview: '/collect/pageview',
+    ads: '/collect/ads',
+    conversion: '/collect/conversion',
+    booksy: '/collect/booksy'
   }
 };
 ```
+
+**Migracja ze starych adresów:** wcześniejsze wersje używały ścieżek
+/api/pageview-track.php, /api/ads-track.php, /api/conversion-track.php
+i /api/booksy-trace.php. Backend ich już nie obsługuje (zwracają 404, a dane
+giną bez błędu w przeglądarce). Przed wdrożeniem tej wersji zaktualizuj
+CONFIG.endpoints we wszystkich osadzonych kopiach skryptu (GTM, szablony
+stron) na powyższe ścieżki /collect/…, a po wdrożeniu sprawdź w panelu admina,
+że z każdej witryny napływają nowe zdarzenia.
 
 Wstaw skrypt na swoją stronę (np. przez GTM albo tag script).
 Frontend wymaga rzeczywistego adresu HTTPS API. Lokalny serwer runserver
@@ -74,10 +89,10 @@ a nie uwierzytelnione endpointy płatności.
 
 | Endpoint | Pozostałe pola |
 |---|---|
-| /api/pageview-track.php | visitor_id, ad_session_id, referrer, title, event=pageview/leave |
-| /api/ads-track.php | referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, gclid, fbclid, msclkid, ttclid, dclid, twclid |
-| /api/conversion-track.php | visitor_id, ad_session_id, event_type, event_value, event_label, items (tablica JSON, najwyżej 50 produktów) |
-| /api/booksy-trace.php | w, trace (wysokości oddzielone przecinkiem), done (1/0/puste), steps (time,login) |
+| /collect/pageview | visitor_id, ad_session_id, referrer, title, event=pageview/leave |
+| /collect/ads | referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, gclid, fbclid, msclkid, ttclid, dclid, twclid |
+| /collect/conversion | visitor_id, ad_session_id, event_type, event_value, event_label, items (tablica JSON, najwyżej 50 produktów) |
+| /collect/booksy | w, trace (wysokości oddzielone przecinkiem), done (1/0/puste), steps (time,login) |
 
 **Ważne:** w endpointcie reklamowym pole session_id to identyfikator
 sesji reklamowej AD_SESSION_ID, a nie zwykła sesja. Powiązanie:
@@ -95,7 +110,7 @@ Nie ma automatycznego ponawiania wygasłych żądań.
 Zakładamy projekt o ID 1 i dozwolony Origin https://sklep.example.pl.
 
 ```bash
-curl -i http://127.0.0.1:8000/api/pageview-track.php \
+curl -i http://127.0.0.1:8000/collect/pageview \
   -H 'Origin: https://sklep.example.pl' \
   --data-urlencode 'project_id=1' \
   --data-urlencode 'url=https://sklep.example.pl/produkt?utm_source=google' \
@@ -105,7 +120,7 @@ curl -i http://127.0.0.1:8000/api/pageview-track.php \
   --data-urlencode 'title=Produkt' \
   --data-urlencode 'event=pageview'
 
-curl -i http://127.0.0.1:8000/api/ads-track.php \
+curl -i http://127.0.0.1:8000/collect/ads \
   -H 'Origin: https://sklep.example.pl' \
   --data-urlencode 'project_id=1' \
   --data-urlencode 'url=https://sklep.example.pl/?utm_source=google' \
@@ -114,7 +129,7 @@ curl -i http://127.0.0.1:8000/api/ads-track.php \
   --data-urlencode 'utm_campaign=test' \
   --data-urlencode 'gclid=test-click-id'
 
-curl -i http://127.0.0.1:8000/api/conversion-track.php \
+curl -i http://127.0.0.1:8000/collect/conversion \
   -H 'Origin: https://sklep.example.pl' \
   --data-urlencode 'project_id=1' \
   --data-urlencode 'url=https://sklep.example.pl/dziekujemy' \
@@ -126,7 +141,7 @@ curl -i http://127.0.0.1:8000/api/conversion-track.php \
   --data-urlencode 'event_label=PLN 199.90 #12345' \
   --data-urlencode 'items=[{"id":"P1","vid":"V1","name":"Koszulka","variant":"M","price":99.95,"qty":2}]'
 
-curl -i http://127.0.0.1:8000/api/booksy-trace.php \
+curl -i http://127.0.0.1:8000/collect/booksy \
   -H 'Origin: https://sklep.example.pl' \
   --data-urlencode 'project_id=1' \
   --data-urlencode 'url=https://sklep.example.pl/rezerwacje' \
@@ -206,7 +221,7 @@ Nie ufaj nagłówkom ustawianym przez niezaufanych klientów.
 
 Przed wystawieniem publicznym:
 - skonfiguruj limity liczby żądań oraz rozmiaru body na reverse proxy
-  (np. 128 KiB dla /api/), monitoring i kopie zapasowe DB;
+  (np. 128 KiB dla /collect/), monitoring i kopie zapasowe DB;
 - zabezpiecz prywatny panel admina, konta staff, sekrety oraz dostęp do DB;
 - skonfiguruj okres usuwania danych i procedury realizacji żądań użytkowników;
 - dostosuj Content-Security-Policy connect-src na witrynie do adresu API;

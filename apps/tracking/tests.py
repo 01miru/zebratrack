@@ -239,6 +239,18 @@ class CollectorTests(TestCase):
         )
         self.assertEqual(response.status_code, 413)
 
+    def test_public_endpoint_paths(self):
+        # Te ścieżki są wpisane w CONFIG.endpoints wdrożonych skryptów: zmiana wymaga migracji snippetów.
+        expected = {
+            "pageview": "/collect/pageview",
+            "ads": "/collect/ads",
+            "conversion": "/collect/conversion",
+            "booksy": "/collect/booksy",
+        }
+        for name, path in expected.items():
+            with self.subTest(name=name):
+                self.assertEqual(reverse(f"tracking:{name}"), path)
+
     def test_admin_requires_login_and_health(self):
         self.assertEqual(self.client.get("/admin/").status_code, 302)
         self.assertEqual(self.client.get("/health/").json()["status"], "ok")
