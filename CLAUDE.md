@@ -3,11 +3,22 @@
 ## Widoki
 
 - Widoki w aplikacjach (`apps/*/views.py`) są **klasowe** (`django.views.View` i pochodne), nie funkcyjne.
-- Wspólną logikę umieszczaj w klasie bazowej (np. `CollectorView` w `apps/tracking/views/collector.py`), a podklasy
-  nadpisują tylko to, co się różni (np. `save`).
+- Widoki są cienkie: obsługują tylko warstwę HTTP (nagłówki, metoda, format/rozmiar żądania, mapowanie wyjątków na
+  statusy). Logika biznesowa należy do warstwy serwisów.
+- Wspólną logikę HTTP umieszczaj w klasie bazowej (np. `CollectorView` w `apps/tracking/views/collector.py`), a podklasy
+  ustawiają tylko to, co się różni (np. `service_class`).
 - W `urls.py` używaj `NazwaWidoku.as_view()`.
 - `csrf_exempt` stosuj wyłącznie przez `@method_decorator(csrf_exempt, name="dispatch")` na klasie.
-- Nowe publiczne endpointy zbierające dane dziedziczą po `CollectorView`.
+- Nowe publiczne endpointy zbierające dane dziedziczą po `CollectorView`, a ich logika po `CollectorService`.
+
+## Serwisy
+
+- Każda aplikacja z logiką biznesową ma pakiet `services/`, **jeden serwis na plik** (np. `services/pageview.py` →
+  `PageViewService`), eksportowany w `services/__init__.py` (import + `__all__`).
+- Każdy serwis dziedziczy po `BaseService[T]` (`services/base.py`): dane wejściowe w `__init__`, logika w `execute()`,
+  wywołanie przez `Serwis.call(...)`.
+- Serwisy nie znają HTTP (nie przyjmują `HttpRequest`, nie zwracają `HttpResponse`); błędy zgłaszają wyjątkami
+  (`services/exceptions.py` lub `InputError`), które widok mapuje na statusy.
 
 ## Złożoność cyklomatyczna
 

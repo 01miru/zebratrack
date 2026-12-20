@@ -4,28 +4,40 @@ from typing import Any
 
 from django.conf import settings
 from django.core.exceptions import SuspiciousOperation
-from django.db import models
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, QueryDict
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
 from ..helpers import error, response
-from ..models import ProjectOrigin
-from ..validation import InputError, clean_url, identifier, integer, normalize_origin, string
+from ..services import (
+    CollectorService,
+    MalformedRequestError,
+    OriginMismatchError,
+    PreflightService,
+    ProjectAccessError,
+)
+from ..validation import InputError, normalize_origin
+
+# Mapowanie błędów serwisu na (status HTTP, czy dołączyć nagłówki CORS).
+# Błędy sprzed autoryzacji projektu nie ujawniają odpowiedzi obcym Originom.
+SERVICE_ERRORS: dict[type[Exception], tuple[int, bool]] = {
+    MalformedRequestError: (400, False),
+    ProjectAccessError: (403, False),
+    OriginMismatchError: (403, True),
+    InputError: (400, True),
+}
 
 
 @method_decorator(csrf_exempt, name="dispatch")
 class CollectorView(View):
     """Bazowy widok publicznych, niezależnych od cookies endpointów (tylko one są zwolnione z CSRF).
 
-    Podklasy implementują wyłącznie `save`; walidacja Origin, metody, typu
-    i rozmiaru żądania oraz projektu jest wspólna.
+    Widok odpowiada wyłącznie za warstwę HTTP (Origin, metoda, typ i rozmiar żądania);
+    logikę biznesową wykonuje `service_class`. Podklasy ustawiają tylko `service_class`.
     """
 
-    def save(self, data: Any, common: dict[str, Any]) -> models.Model:
-        """Zapisuje zdarzenie i zwraca utworzony rekord."""
-        raise NotImplementedError
+    service_class: type[CollectorService]
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         """Obsługuje OPTIONS i POST po sprawdzeniu Origin."""
@@ -48,58 +60,40 @@ class CollectorView(View):
 
     def preflight(self, origin: str) -> HttpResponse:
         """Odpowiada na żądanie CORS preflight."""
-        if not ProjectOrigin.objects.filter(origin=origin, project__is_active=True).exists():
-            return error("Origin niedozwolony.", 403)
+        try:
+            PreflightService.call(origin)
+        except ProjectAccessError as exc:
+            return error(str(exc), 403)
         return response(status=204, origin=origin)
 
     def collect(self, request: HttpRequest, origin: str) -> HttpResponse:
-        """Waliduje żądanie POST i zapisuje zdarzenie."""
+        """Odczytuje formularz i przekazuje go do serwisu."""
         if request.content_type != "application/x-www-form-urlencoded":
             return error("Wymagany application/x-www-form-urlencoded.", 415)
         try:
-            data, pid = self.parse_body(request)
+            data = self.read_form(request)
         except SuspiciousOperation:
             return error("Żądanie przekracza limity.", 413)
         except RequestTooLargeError:
             return error("Zbyt duże żądanie.", 413)
-        except InputError, ValueError:
+        except ValueError:
             return error("Nieprawidłowe dane żądania.", 400)
 
-        allowed = (
-            ProjectOrigin.objects.select_related("project")
-            .filter(project_id=pid, project__is_active=True, origin=origin)
-            .first()
-        )
-        if allowed is None:
-            return error("Nieznany lub nieaktywny projekt / niedozwolony Origin.", 403)
-
         try:
-            url, page_origin = clean_url(string(data, "url", 4096, True), required=True)
-            if page_origin != origin:
-                return error("Origin nie odpowiada URL strony.", 403, origin)
-            common = {
-                "project": allowed.project,
-                "origin": origin,
-                "url": url,
-                "session_id": identifier(data, "session_id", required=True),
-            }
-            obj = self.save(data, common)
-        except InputError as exc:
-            return error(str(exc), 400, origin)
+            obj = self.service_class.call(data, origin)
+        except tuple(SERVICE_ERRORS) as exc:
+            status, cors = next(v for k, v in SERVICE_ERRORS.items() if isinstance(exc, k))
+            return error(str(exc), status, origin if cors else "")
         return response({"ok": True, "id": obj.pk}, status=201, origin=origin)
 
-    def parse_body(self, request: HttpRequest) -> tuple[Any, int]:
-        """Sprawdza rozmiar i pola formularza, zwraca dane oraz id projektu."""
+    def read_form(self, request: HttpRequest) -> QueryDict:
+        """Sprawdza rozmiar treści i zwraca dane formularza."""
         content_length = request.META.get("CONTENT_LENGTH")
         if content_length and int(content_length) > settings.ZEBRATRACK_MAX_BODY:
             raise RequestTooLargeError
         if len(request.body) > settings.ZEBRATRACK_MAX_BODY:
             raise RequestTooLargeError
-        data = request.POST
-        if any(len(values) != 1 for _, values in data.lists()):
-            raise InputError("Powtórzone pola formularza.")
-        pid = integer(string(data, "project_id", 19, True), "project_id", 1, 2**63 - 1)
-        return data, pid
+        return request.POST
 
 
 class RequestTooLargeError(Exception):
