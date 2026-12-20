@@ -6,6 +6,7 @@ Domyślne wartości służą wyłącznie do lokalnego developmentu.
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.urls import reverse_lazy
 
@@ -28,6 +29,27 @@ def env_bool(name: str, default: bool) -> bool:
     return value.strip().lower() not in {"", "0", "false", "no", "off"}
 
 
+def public_url(value: str) -> str:
+    """Normalizuje i sprawdza publiczny adres backendu (ZEBRATRACK_PUBLIC_URL).
+
+    Args:
+        value: Surowa wartość zmiennej środowiskowej.
+
+    Returns:
+        Adres bez końcowego "/" albo pusty napis, gdy zmienna nie jest ustawiona.
+
+    Raises:
+        RuntimeError: Gdy adres nie jest czystym adresem https (te same warunki co w zebratrack.js).
+    """
+    value = value.strip().rstrip("/")
+    if not value:
+        return ""
+    parts = urlsplit(value)
+    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc or parts.query or parts.fragment:
+        raise RuntimeError("ZEBRATRACK_PUBLIC_URL musi być adresem https:// bez danych logowania, query i fragmentu.")
+    return value
+
+
 DEBUG = env_bool("DJANGO_DEBUG", True)
 
 # Klucz deweloperski jest dozwolony tylko przy DEBUG; na produkcji wymagamy własnego.
@@ -43,6 +65,12 @@ ALLOWED_HOSTS = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS",
 ZEBRATRACK_MAX_BODY = 128 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = ZEBRATRACK_MAX_BODY
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 100
+
+# Publiczny adres backendu wstrzykiwany do skryptu zebratrack.js (np. https://analytics.example.pl).
+# Pusty: adres to https:// + host żądania (skrypt akceptuje tylko https).
+ZEBRATRACK_PUBLIC_URL = public_url(os.environ.get("ZEBRATRACK_PUBLIC_URL", ""))
+# Ile sekund przeglądarka trzyma skrypt w cache, zanim zapyta ponownie (z ETag, zwykle 304).
+ZEBRATRACK_SCRIPT_MAX_AGE = 3600
 
 INSTALLED_APPS = [
     # Unfold musi być przed django.contrib.admin, aby nadpisać jego szablony.

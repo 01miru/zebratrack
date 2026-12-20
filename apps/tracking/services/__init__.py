@@ -6,6 +6,7 @@ from .conversion import ConversionService
 from .exceptions import MalformedRequestError, OriginMismatchError, ProjectAccessError, ServiceError
 from .pageview import PageViewService
 from .preflight import PreflightService
+from .tracker_script import TrackerScript, TrackerScriptService, load_base_script
 
 __all__ = [
     "AdVisitService",
@@ -19,4 +20,7 @@ __all__ = [
     "PreflightService",
     "ProjectAccessError",
     "ServiceError",
+    "TrackerScript",
+    "TrackerScriptService",
+    "load_base_script",
 ]

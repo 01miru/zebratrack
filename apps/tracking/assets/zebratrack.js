@@ -1,14 +1,15 @@
 /* ZebraTrack — tracker analityczny i konwersji.
- * Uzupełnij apiBaseUrl oraz projectId przed instalacją. Endpointy przyjmują POST
- * application/x-www-form-urlencoded. Serwer odbierający dane nie jest częścią pliku.
+ * Szablon serwowany przez backend (TrackerScriptService): znaczniki __ZT_*__ w CONFIG są
+ * podmieniane na konfigurację projektu, a całość jest minifikowana. Nie edytuj ich ręcznie.
+ * Endpointy przyjmują POST application/x-www-form-urlencoded.
  */
 (function () {
 'use strict';
 
 var CONFIG = {
-  apiBaseUrl: '', // np. https://analytics.twoja-domena.pl (bez końcowego /)
-  projectId: 0, // ID projektu w TWOIM backendzie, np. 1
-  privacyMode: 'consent', // consent | cookieless | standard
+  apiBaseUrl: '__ZT_API_BASE_URL__', // adres backendu, bez końcowego /
+  projectId: '__ZT_PROJECT_ID__', // ID projektu w backendzie
+  privacyMode: '__ZT_PRIVACY_MODE__', // consent | cookieless | standard
   endpoints: {
     pageview: '/collect/pageview',
     ads: '/collect/ads',
@@ -232,8 +233,6 @@ window.zebraTrackAddToCart=function(o){try{o=o||{};if(o.ecommerce)o=o.ecommerce;
   var item={id:String(it.item_id||it.id||'').slice(0,64),vid:String(it.item_variant_id||it.vid||'').slice(0,64),name:ztCleanName(it.item_name||it.name||o.name),variant:ztCleanName(it.item_variant||it.variant),price:price>0?price:0,qty:q>0?q:1};
   ztAddToCart(item.name,item);
 }catch(e){}};
-try{var _ztq=window._ztq;if(_ztq&&_ztq.length){for(var _qi=0;_qi<_ztq.length;_qi++){var _qe=_ztq[_qi];if(_qe&&_qe[0]==='add_to_cart')window.zebraTrackAddToCart(_qe[1]);}}
-  window._ztq={push:function(a){if(a&&a[0]==='add_to_cart')window.zebraTrackAddToCart(a[1]);return 0;}};}catch(e){}
 /* DL_ATC_READ_v1 (2026-11-05): BIERNY odczyt add_to_cart z dataLayer - tylko sklepy na wlasnym silniku (CMS generic).
    Tylko czytamy wpisy tablicy co 0,7 s: zero nadpisywania push(), zero zapisu do dataLayer, zero zmian w obiektach sklepu
    (zgodnie z DLREMOVE_v1). Format GA4 (event add_to_cart + ecommerce.items), gtag('event','add_to_cart',{...}) i stary UA (addToCart).
@@ -691,6 +690,14 @@ document.addEventListener('wc-blocks_thankyou', function(e) {
   } catch(err) {}
 });
 
+
+/* Kolejka window._ztq: wywołania sprzed załadowania skryptu (tag async). Stub z tagu instalacyjnego
+   zamienia zebraTrackConsent/Purchase/AddToCart na _ztq.push([polecenie, argument]); tu wykonujemy je
+   w kolejności wpisów, a późniejsze push() od razu. */
+var ZT_QUEUE_COMMANDS={consent:'zebraTrackConsent',purchase:'zebraTrackPurchase',addtocart:'zebraTrackAddToCart',add_to_cart:'zebraTrackAddToCart'};
+function ztRunQueued(a){try{var f=a&&ZT_QUEUE_COMMANDS[a[0]];if(f)window[f](a[1]);}catch(e){}}
+try{var _ztq=window._ztq;if(_ztq&&_ztq.length){for(var _qi=0;_qi<_ztq.length;_qi++)ztRunQueued(_ztq[_qi]);}
+  window._ztq={push:function(a){ztRunQueued(a);return 0;}};}catch(e){}
 
 // Synchronizacja zgody także z CMP/GTM bez dedykowanego eventu.
 ztRefreshConsent();

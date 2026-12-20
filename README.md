@@ -45,32 +45,45 @@ Każdy projekt ma własną listę dozwolonych witryn.
 
 ## 3. Podłącz skrypt
 
-Do paczki dołączony jest wcześniejszy frontend w frontend/zebratrack.js.
-Na początku pliku uzupełnij:
+Skrypt jest serwowany przez backend osobno dla każdego projektu:
+`/collect/zebratrack/<ID projektu>.js`. Backend wstawia w nim adres API,
+ID projektu i tryb prywatności ustawiony w panelu (pole *Tryb prywatności*),
+a całość minifikuje i kompresuje gzipem. Gotowy tag do skopiowania jest
+na stronie projektu w panelu admina (po dodaniu projektu panel od razu
+na nią przechodzi), np.:
 
-```javascript
-var CONFIG = {
-  apiBaseUrl: 'https://analytics.example.pl',
-  projectId: 1, // rzeczywisty numer projektu z Django
-  privacyMode: 'consent',
-  endpoints: {
-    pageview: '/collect/pageview',
-    ads: '/collect/ads',
-    conversion: '/collect/conversion',
-    booksy: '/collect/booksy'
-  }
-};
+```html
+<script>window._ztq=window._ztq||[];["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});</script>
+<script async src="https://analytics.example.pl/collect/zebratrack/1.js"></script>
 ```
+
+Pierwszy, krótki skrypt to stub API: dzięki niemu `zebraTrackConsent(...)`,
+`zebraTrackPurchase(...)` i `zebraTrackAddToCart(...)` można wywołać od razu
+(np. z kodu inline albo callbacku CMP), zanim skrypt `async` się załaduje.
+Wywołania trafiają do kolejki `window._ztq`, a tracker wykonuje je po
+załadowaniu. Wklejaj oba tagi razem i stub zawsze przed tagiem `async`.
+
+Adres API w skrypcie pochodzi ze zmiennej `ZEBRATRACK_PUBLIC_URL`
+(np. `https://analytics.example.pl`). Musi to być adres `https://` bez
+query i fragmentu, inaczej backend nie wystartuje. Gdy zmiennej brak,
+backend używa `https://` i hosta z żądania.
+
+**Cache i wersje:** przeglądarka trzyma skrypt przez godzinę
+(`ZEBRATRACK_SCRIPT_MAX_AGE`), a potem sprawdza go po ETag i zwykle dostaje
+304. Szablon skryptu leży w `apps/tracking/assets/zebratrack.js`. Jego
+wersja to skrót treści pliku: widać ją w nagłówku `X-ZebraTrack-Version`,
+w pierwszym komentarzu skryptu i w panelu. Po zmianie szablonu i restarcie
+backendu nowa wersja dotrze na strony najpóźniej po godzinie, bez zmiany
+wklejonych tagów. Znaczników `__ZT_…__` w `CONFIG` szablonu nie usuwaj:
+backend w nie wstawia konfigurację.
 
 **Migracja ze starych adresów:** wcześniejsze wersje używały ścieżek
 /api/pageview-track.php, /api/ads-track.php, /api/conversion-track.php
 i /api/booksy-trace.php. Backend ich już nie obsługuje (zwracają 404, a dane
-giną bez błędu w przeglądarce). Przed wdrożeniem tej wersji zaktualizuj
-CONFIG.endpoints we wszystkich osadzonych kopiach skryptu (GTM, szablony
-stron) na powyższe ścieżki /collect/…, a po wdrożeniu sprawdź w panelu admina,
-że z każdej witryny napływają nowe zdarzenia.
+giną bez błędu w przeglądarce). Przed wdrożeniem tej wersji zastąp wszystkie
+osadzone kopie skryptu (GTM, szablony stron) tagiem z panelu admina, a po
+wdrożeniu sprawdź w panelu, że z każdej witryny napływają nowe zdarzenia.
 
-Wstaw skrypt na swoją stronę (np. przez GTM albo tag script).
 Frontend wymaga rzeczywistego adresu HTTPS API. Lokalny serwer runserver
 obsługuje HTTP; testy lokalne wykonuj curl, a integrację przeglądarkową
 przez prawidłowo skonfigurowany serwer HTTPS. Tryb consent wysyła
@@ -214,6 +227,7 @@ Utwórz bazę, użytkownika i ustaw zmienne środowiskowe, np.:
 export DJANGO_DEBUG=0
 export DJANGO_SECRET_KEY='TU_WSTAW_WLASNY_DLUGI_LOSOWY_SEKRET'
 export DJANGO_ALLOWED_HOSTS='analytics.example.pl'
+export ZEBRATRACK_PUBLIC_URL='https://analytics.example.pl'  # adres API wstawiany do skryptu
 export POSTGRES_DB='zebratrack'
 export POSTGRES_USER='zebratrack'
 export POSTGRES_PASSWORD='TU_WLASNE_HASLO'
