@@ -14,3 +14,7 @@ from django.urls import reverse
 )
 def test_public_endpoint_paths(name, path):
     assert reverse(f"tracking:{name}") == path
+
+
+def test_script_path():
+    assert reverse("tracking:script", args=[1]) == "/collect/zebratrack/1.js"

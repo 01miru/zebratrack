@@ -19,3 +19,7 @@ def test_origin_clean_reports_invalid(project):
 
 def test_project_str(project):
     assert str(project) == f"Test shop (#{project.pk})"
+
+
+def test_project_privacy_mode_defaults_to_consent(project):
+    assert project.privacy_mode == "consent"

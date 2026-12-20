@@ -1,7 +1,10 @@
 """Funkcje pomocnicze aplikacji tracking."""
 
-from django.http import HttpResponse, JsonResponse
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.html import escape
 
 from .models import ProjectOrigin
 from .validation import identifier
@@ -42,3 +45,30 @@ def project_allowed(pid, origin):
 def origin_allowed(origin):
     """Sprawdza, czy Origin należy do dowolnego aktywnego projektu (preflight CORS)."""
     return ProjectOrigin.objects.filter(origin=origin, project__is_active=True).exists()
+
+
+def public_base_url(request: HttpRequest) -> str:
+    """Zwraca publiczny adres backendu: ZEBRATRACK_PUBLIC_URL albo https:// i host żądania.
+
+    Schemat jest zawsze https, bo zebratrack.js odrzuca inne adresy API (a za proxy TLS
+    albo w DEBUG `request.scheme` bywa http).
+    """
+    return settings.ZEBRATRACK_PUBLIC_URL or f"https://{request.get_host()}"
+
+
+def script_url(base_url: str, project_id: int) -> str:
+    """Zwraca pełny adres skryptu zebratrack.js projektu."""
+    return base_url + reverse("tracking:script", args=[project_id])
+
+
+# Stub API trackera: przed załadowaniem skryptu (async) wywołania trafiają do kolejki window._ztq.
+SCRIPT_STUB = (
+    "<script>window._ztq=window._ztq||[];"
+    '["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;'
+    "window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});</script>"
+)
+
+
+def script_tag(url: str) -> str:
+    """Zwraca kod instalacyjny (stub API + tag <script async>) jako zwykły tekst (szablon go escapuje)."""
+    return f'{SCRIPT_STUB}\n<script async src="{escape(url)}"></script>'

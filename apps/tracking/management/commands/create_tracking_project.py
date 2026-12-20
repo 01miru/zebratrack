@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.urls import reverse
 
 from apps.tracking.models import Project, ProjectOrigin
 from apps.tracking.validation import normalize_origin
@@ -32,6 +33,9 @@ class Command(BaseCommand):
             raise CommandError(str(exc)) from exc
         project = Project.objects.create(name=name)
         ProjectOrigin.objects.bulk_create([ProjectOrigin(project=project, origin=o) for o in origins])
+        path = reverse("tracking:script", args=[project.pk])
         self.stdout.write(
-            self.style.SUCCESS(f"Projekt #{project.pk} utworzony. Ustaw projectId: {project.pk} w skrypcie.")
+            self.style.SUCCESS(
+                f"Projekt #{project.pk} utworzony. Skrypt: <adres backendu>{path} (gotowy tag w panelu admina)."
+            )
         )

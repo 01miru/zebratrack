@@ -1,4 +1,6 @@
-from django.contrib import admin
+from django.conf import settings
+from django.contrib import admin, messages
+from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
@@ -11,7 +13,9 @@ from unfold.contrib.filters.admin import (
 )
 from unfold.decorators import display
 
+from .helpers import public_base_url, script_tag, script_url
 from .models import AdVisit, BooksyTrace, Conversion, ConversionItem, PageView, Project, ProjectOrigin
+from .services import load_base_script
 
 
 class OriginInline(TabularInline):
@@ -25,12 +29,46 @@ class OriginInline(TabularInline):
 class ProjectAdmin(ModelAdmin):
     """Panel administracyjny projektów."""
 
-    list_display = ("id", "name", "is_active", "created_at", "seo_link")
+    list_display = ("id", "name", "is_active", "privacy_mode", "created_at", "seo_link")
     list_display_links = ("id", "name")
     list_filter = (("is_active", BooleanRadioFilter),)
     search_fields = ("name",)
+    fields = ("name", "is_active", "privacy_mode")
     inlines = [OriginInline]
     warn_unsaved_form = True
+    change_form_after_template = "tracking/admin/install_snippet.html"
+
+    def get_list_display(self, request):
+        """Dokłada kolumnę z adresem skryptu (adres bazowy zależy od żądania)."""
+        base_url = public_base_url(request)
+
+        @display(description="Skrypt")
+        def script(obj):
+            return format_html("<code>{}</code>", script_url(base_url, obj.pk))
+
+        return (*self.list_display, script)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        """Przekazuje do szablonu tag skryptu projektu do skopiowania."""
+        if str(object_id).isdigit():
+            extra_context = {
+                **(extra_context or {}),
+                "install_snippet": script_tag(script_url(public_base_url(request), int(object_id))),
+                "script_version": load_base_script().version,
+                "script_max_age_minutes": settings.ZEBRATRACK_SCRIPT_MAX_AGE // 60,
+            }
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    def response_add(self, request, obj, post_url_continue=None):
+        """Po dodaniu projektu przechodzi na jego stronę, gdzie widać tag skryptu, o ile ma do niej dostęp."""
+        if (
+            "_addanother" in request.POST
+            or "_popup" in request.POST
+            or not self.has_view_or_change_permission(request, obj)
+        ):
+            return super().response_add(request, obj, post_url_continue)
+        messages.success(request, f"Projekt „{obj.name}” został dodany. Skopiuj tag skryptu poniżej.")
+        return HttpResponseRedirect(reverse("admin:tracking_project_change", args=[obj.pk]))
 
     @display(description="Analiza")
     def seo_link(self, obj):

@@ -1,0 +1,19 @@
+{% if install_snippet %}
+<div class="border border-base-200 rounded-default shadow-xs mt-6 p-4 dark:border-base-800">
+    <h2 class="font-semibold mb-2 text-important">Instalacja skryptu</h2>
+    <p class="mb-3 text-sm">Wklej ten tag na każdej stronie witryny (np. w &lt;head&gt; albo przez GTM).
+        Skrypt ma już adres API, ID projektu i tryb prywatności.</p>
+    <textarea id="zt-install-snippet" readonly rows="2"
+              class="border border-base-200 bg-base-50 font-mono px-3 py-2 rounded-default text-sm w-full dark:bg-base-900 dark:border-base-700"
+              onclick="this.select()">{{ install_snippet }}</textarea>
+    <div class="flex flex-wrap gap-3 items-center mt-2">
+        <button type="button"
+                class="bg-primary-600 font-medium px-3 py-2 rounded-default text-sm text-white"
+                onclick="navigator.clipboard.writeText(document.getElementById('zt-install-snippet').value).then(() => { this.textContent = 'Skopiowano'; setTimeout(() => { this.textContent = 'Kopiuj'; }, 2000); })">Kopiuj</button>
+        <span class="text-sm text-base-500">
+            Wersja skryptu: <code>{{ script_version }}</code>. Przeglądarki odświeżają skrypt najpóźniej po
+            {{ script_max_age_minutes }} min, więc po aktualizacji nie trzeba zmieniać tagu.
+        </span>
+    </div>
+</div>
+{% endif %}

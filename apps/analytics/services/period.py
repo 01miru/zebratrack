@@ -8,6 +8,11 @@ from django.utils import timezone
 from apps.tracking.services import BaseService
 
 
+def local_midnight(day: date) -> datetime:
+    """Zwraca północ danego dnia w lokalnej strefie czasowej."""
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
 @dataclass(frozen=True)
 class ReportPeriod:
     """Półotwarty przedział czasu [start, end) obejmujący pełne dni w lokalnej strefie czasowej."""
@@ -18,7 +23,9 @@ class ReportPeriod:
 
     def previous(self) -> ReportPeriod:
         """Zwraca poprzedni okres o tej samej długości."""
-        return ReportPeriod(start=self.start - timedelta(days=self.days), end=self.start, days=self.days)
+        start_date = timezone.localtime(self.start).date()
+        start = local_midnight(start_date - timedelta(days=self.days))
+        return ReportPeriod(start=start, end=self.start, days=self.days)
 
     def dates(self) -> list[date]:
         """Zwraca kolejne dni okresu (daty lokalne)."""
@@ -35,6 +42,9 @@ class PeriodService(BaseService[ReportPeriod]):
 
     def execute(self) -> ReportPeriod:
         """Zwraca okres kończący się o północy po dniu bieżącym."""
-        today = timezone.localtime(self.now).date()
-        end = timezone.make_aware(datetime.combine(today + timedelta(days=1), time.min))
-        return ReportPeriod(start=end - timedelta(days=self.days), end=end, days=self.days)
+        end_date = timezone.localtime(self.now).date() + timedelta(days=1)
+        return ReportPeriod(
+            start=local_midnight(end_date - timedelta(days=self.days)),
+            end=local_midnight(end_date),
+            days=self.days,
+        )

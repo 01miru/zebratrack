@@ -7,8 +7,20 @@ from .validation import normalize_origin
 class Project(models.Model):
     """Projekt analityczny przypisany do jednej lub wielu witryn."""
 
+    class PrivacyMode(models.TextChoices):
+        CONSENT = "consent", "Po zgodzie (consent)"
+        COOKIELESS = "cookieless", "Bez trwałych identyfikatorów (cookieless)"
+        STANDARD = "standard", "Standardowy (bez czekania na zgodę)"
+
     name = models.CharField(max_length=150)
     is_active = models.BooleanField(default=True)
+    privacy_mode = models.CharField(
+        "tryb prywatności",
+        max_length=16,
+        choices=PrivacyMode.choices,
+        default=PrivacyMode.CONSENT,
+        help_text="Tryb standard włączaj tylko po zweryfikowaniu wymagań prywatności witryny.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
