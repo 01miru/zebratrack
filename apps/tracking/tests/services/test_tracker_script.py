@@ -1,10 +1,12 @@
 import json
+import re
 
 import pytest
 
 from apps.tracking.models import Project
 from apps.tracking.services import ProjectAccessError, TrackerScriptService, load_base_script
 from apps.tracking.services.tracker_script import MARKERS, SCRIPT_PATH
+from apps.tracking.validation import AI_BOT_PATTERN, AI_BOTS
 
 pytestmark = pytest.mark.django_db
 
@@ -22,6 +24,20 @@ def test_injects_project_configuration(project):
 def test_injects_privacy_mode(project, mode):
     Project.objects.filter(pk=project.pk).update(privacy_mode=mode)
     assert f"privacyMode:{json.dumps(mode)}" in TrackerScriptService.call(project.pk, API).content
+
+
+def test_injects_ai_bot_pattern(project):
+    content = TrackerScriptService.call(project.pk, API).content
+    assert f"botPattern:{json.dumps(AI_BOT_PATTERN)}" in content
+
+
+@pytest.mark.parametrize(("name", "operator", "purpose"), AI_BOTS)
+def test_bot_pattern_matches_every_classified_bot(name, operator, purpose):
+    assert re.search(AI_BOT_PATTERN, f"Mozilla/5.0 (compatible; {name.upper()}/1.0)", re.IGNORECASE)
+
+
+def test_bot_pattern_ignores_regular_browsers():
+    assert not re.search(AI_BOT_PATTERN, "Mozilla/5.0 (Windows NT 10.0) Chrome/120.0 Safari/537.36", re.IGNORECASE)
 
 
 def test_output_is_minified_without_markers(project):

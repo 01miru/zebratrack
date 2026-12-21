@@ -10,6 +10,7 @@ from django.urls import reverse
         ("ads", "/collect/ads"),
         ("conversion", "/collect/conversion"),
         ("booksy", "/collect/booksy"),
+        ("bot", "/collect/bot"),
     ],
 )
 def test_public_endpoint_paths(name, path):

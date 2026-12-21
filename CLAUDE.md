@@ -20,6 +20,13 @@
 - Serwisy nie znają HTTP (nie przyjmują `HttpRequest`, nie zwracają `HttpResponse`); błędy zgłaszają wyjątkami
   (`services/exceptions.py` lub `InputError`), które widok mapuje na statusy.
 
+## Modele
+
+- Modele aplikacji trzymaj w pakiecie `models/`, **jeden model na plik** (nazwa pliku w snake_case od klasy, np.
+  `models/bot_visit.py` → `BotVisit`). Abstrakcyjne bazy (np. `CollectedEvent`) też mają osobne pliki.
+- Eksportuj je w `models/__init__.py` (import + `__all__`), a w kodzie importuj z pakietu
+  (`from apps.tracking.models import PageView`, `from ..models import PageView`), nie z pojedynczych modułów.
+
 ## Złożoność cyklomatyczna
 
 - Limit McCabe: **8** na funkcję/metodę (`[tool.ruff.lint.mccabe]` w `pyproject.toml`, reguła `C901`).

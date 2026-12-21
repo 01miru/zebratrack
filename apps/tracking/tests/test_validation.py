@@ -4,6 +4,7 @@ import pytest
 
 from apps.tracking.validation import (
     InputError,
+    classify_bot,
     classify_source,
     clean_url,
     integer,
@@ -84,3 +85,27 @@ def test_number_rejects(value):
 def test_integer_rejects(value):
     with pytest.raises(InputError):
         integer(value, "f")
+
+
+@pytest.mark.parametrize(
+    ("user_agent", "expected"),
+    [
+        ("Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)", ("GPTBot", "OpenAI", "training")),
+        ("Mozilla/5.0 (compatible; OAI-SearchBot/1.0)", ("OAI-SearchBot", "OpenAI", "search")),
+        ("Mozilla/5.0 (compatible; ChatGPT-User/1.0)", ("ChatGPT-User", "OpenAI", "user")),
+        ("Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", ("ClaudeBot", "Anthropic", "training")),
+        ("Claude-User/1.0", ("Claude-User", "Anthropic", "user")),
+        ("Mozilla/5.0 (compatible; PerplexityBot/1.0)", ("PerplexityBot", "Perplexity", "search")),
+        ("meta-externalagent/1.1", ("meta-externalagent", "Meta", "training")),
+        ("cohere-training-data-crawler", ("cohere-training-data-crawler", "Cohere", "training")),
+        ("CCBOT/2.0", ("CCBot", "Common Crawl", "training")),
+    ],
+)
+def test_classify_bot(user_agent, expected):
+    assert classify_bot(user_agent) == expected
+
+
+@pytest.mark.parametrize("user_agent", ["Mozilla/5.0 (Windows NT 10.0) Chrome/120.0", "Googlebot/2.1", ""])
+def test_classify_bot_rejects_unknown(user_agent):
+    with pytest.raises(InputError):
+        classify_bot(user_agent)

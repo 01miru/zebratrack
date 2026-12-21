@@ -1,3 +1,4 @@
+from .ai_bots import AiBots, AiBotsService
 from .conversions import ConversionsByChannelService, ConversionsReport
 from .landing_pages import LandingPage, LandingPagesService
 from .period import PeriodService, ReportPeriod
@@ -9,6 +10,8 @@ from .title_audit import TitleAudit, TitleAuditService
 from .trend import TrafficTrend, TrafficTrendService
 
 __all__ = [
+    "AiBots",
+    "AiBotsService",
     "ConversionsByChannelService",
     "ConversionsReport",
     "LandingPage",

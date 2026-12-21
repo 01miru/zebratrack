@@ -61,6 +61,11 @@ def script_url(base_url: str, project_id: int) -> str:
     return base_url + reverse("tracking:script", args=[project_id])
 
 
+def bot_endpoint(base_url: str) -> str:
+    """Zwraca pełny adres endpointu zgłoszeń botów AI (dla wtyczki WordPress)."""
+    return base_url + reverse("tracking:bot")
+
+
 # Stub API trackera: przed załadowaniem skryptu (async) wywołania trafiają do kolejki window._ztq.
 SCRIPT_STUB = (
     "<script>window._ztq=window._ztq||[];"

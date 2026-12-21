@@ -125,5 +125,27 @@
                 {% endcomponent %}
             </div>
         {% endif %}
+
+        <h2 class="font-semibold text-important text-sm mb-4 mt-6">
+            Boty AI · wizyty: {{ ai_bots.total }}{% if report.ai_bots.total %} · błędy 4xx/5xx: {{ ai_bots.error_rate }}{% endif %}
+        </h2>
+        {% if report.ai_bots.total %}
+            <div class="grid gap-4 mb-6 lg:grid-cols-3 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title="Boty" description="Crawlery i agenci AI rozpoznani po User-Agent, top 15." %}
+                    {% component "unfold/components/table.html" with table=ai_bots.bots card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Cel wizyty" description="Trening modeli, indeks wyszukiwarki AI albo pobranie na prośbę użytkownika czatu." %}
+                    {% component "unfold/components/table.html" with table=ai_bots.purposes card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title="Strony odwiedzane przez boty" description="Top 15." %}
+                    {% component "unfold/components/table.html" with table=ai_bots.pages card_included=1 %}{% endcomponent %}
+                {% endcomponent %}
+            </div>
+        {% else %}
+            {% component "unfold/components/card.html" %}
+                Brak wizyt botów AI w wybranym okresie. Boty nie uruchamiają JavaScriptu: liczy je wtyczka serwerowa
+                ZebraTrack AI Bots (instrukcja na stronie projektu w panelu).
+            {% endcomponent %}
+        {% endif %}
     {% endif %}
 {% endblock %}

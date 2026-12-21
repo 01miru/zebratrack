@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib import admin, messages
 from django.http import HttpResponseRedirect
-from django.urls import reverse
+from django.urls import path, reverse
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.contrib.filters.admin import (
@@ -13,8 +13,9 @@ from unfold.contrib.filters.admin import (
 )
 from unfold.decorators import display
 
-from .helpers import public_base_url, script_tag, script_url
-from .models import AdVisit, BooksyTrace, Conversion, ConversionItem, PageView, Project, ProjectOrigin
+from . import views
+from .helpers import bot_endpoint, public_base_url, script_tag, script_url
+from .models import AdVisit, BooksyTrace, BotVisit, Conversion, ConversionItem, PageView, Project, ProjectOrigin
 from .services import load_base_script
 
 
@@ -33,10 +34,23 @@ class ProjectAdmin(ModelAdmin):
     list_display_links = ("id", "name")
     list_filter = (("is_active", BooleanRadioFilter),)
     search_fields = ("name",)
-    fields = ("name", "is_active", "privacy_mode")
+    fields = ("name", "is_active", "privacy_mode", "ingest_key")
+    readonly_fields = ("ingest_key",)
     inlines = [OriginInline]
     warn_unsaved_form = True
     change_form_after_template = "tracking/admin/install_snippet.html"
+
+    def get_urls(self):
+        """Dokłada adres pobierania wtyczki WordPress skonfigurowanej dla projektu."""
+        plugin_view = views.WordPressPluginView.as_view(model_admin=self)
+        return [
+            path(
+                "<path:object_id>/wordpress-plugin/",
+                self.admin_site.admin_view(plugin_view),
+                name="tracking_project_wordpress_plugin",
+            ),
+            *super().get_urls(),
+        ]
 
     def get_list_display(self, request):
         """Dokłada kolumnę z adresem skryptu (adres bazowy zależy od żądania)."""
@@ -51,9 +65,12 @@ class ProjectAdmin(ModelAdmin):
     def change_view(self, request, object_id, form_url="", extra_context=None):
         """Przekazuje do szablonu tag skryptu projektu do skopiowania."""
         if str(object_id).isdigit():
+            base_url = public_base_url(request)
             extra_context = {
                 **(extra_context or {}),
-                "install_snippet": script_tag(script_url(public_base_url(request), int(object_id))),
+                "install_snippet": script_tag(script_url(base_url, int(object_id))),
+                "bot_endpoint": bot_endpoint(base_url),
+                "wordpress_plugin_url": reverse("admin:tracking_project_wordpress_plugin", args=[object_id]),
                 "script_version": load_base_script().version,
                 "script_max_age_minutes": settings.ZEBRATRACK_SCRIPT_MAX_AGE // 60,
             }
@@ -67,7 +84,10 @@ class ProjectAdmin(ModelAdmin):
             or not self.has_view_or_change_permission(request, obj)
         ):
             return super().response_add(request, obj, post_url_continue)
-        messages.success(request, f"Projekt „{obj.name}” został dodany. Skopiuj tag skryptu poniżej.")
+        messages.success(
+            request,
+            f"Projekt „{obj.name}” został dodany. Skopiuj tag skryptu albo pobierz wtyczkę WordPress poniżej.",
+        )
         return HttpResponseRedirect(reverse("admin:tracking_project_change", args=[obj.pk]))
 
     @display(description="Analiza")
@@ -199,6 +219,19 @@ class BooksyTraceAdmin(EventAdmin):
     def completed_badge(self, obj):
         """Zwraca informację, czy rezerwacja została ukończona."""
         return obj.completed
+
+
+@admin.register(BotVisit)
+class BotVisitAdmin(EventAdmin):
+    """Panel administracyjny wizyt botów AI."""
+
+    list_display = ("received_at", "project", "bot_name", "operator", "purpose", "status_code", "url")
+    list_filter = (
+        *EventAdmin.base_filters,
+        ("purpose", ChoicesDropdownFilter),
+        ("bot_name", FieldTextFilter),
+    )
+    search_fields = ("url", "user_agent", "bot_name", "operator")
 
 
 @admin.register(ConversionItem)

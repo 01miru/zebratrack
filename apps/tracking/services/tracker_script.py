@@ -9,6 +9,7 @@ from pathlib import Path
 import rjsmin
 
 from ..models import Project
+from ..validation import AI_BOT_PATTERN
 from .base import BaseService
 from .exceptions import ProjectAccessError
 
@@ -18,7 +19,9 @@ SCRIPT_PATH = Path(__file__).resolve().parent.parent / "assets" / "zebratrack.js
 API_BASE_URL_MARKER = "'__ZT_API_BASE_URL__'"
 PROJECT_ID_MARKER = "'__ZT_PROJECT_ID__'"
 PRIVACY_MODE_MARKER = "'__ZT_PRIVACY_MODE__'"
-MARKERS = (API_BASE_URL_MARKER, PROJECT_ID_MARKER, PRIVACY_MODE_MARKER)
+# Wzorzec User-Agentów botów AI: stały dla wersji kodu, więc wstawiany już w szablonie bazowym.
+BOT_PATTERN_MARKER = "'__ZT_BOT_PATTERN__'"
+MARKERS = (API_BASE_URL_MARKER, PROJECT_ID_MARKER, PRIVACY_MODE_MARKER, BOT_PATTERN_MARKER)
 
 
 @dataclass(frozen=True)
@@ -43,7 +46,8 @@ def load_base_script() -> BaseScript:
     """Wczytuje i minifikuje szablon skryptu (raz na proces).
 
     Returns:
-        Zminifikowany szablon oraz wersję: pierwsze 12 znaków sha256 źródła.
+        Zminifikowany szablon z wstawionym wzorcem botów AI oraz wersję: pierwsze 12 znaków sha256
+        źródła i wzorca (zmiana listy botów też zmienia wersję i ETag).
 
     Raises:
         RuntimeError: Gdy w szablonie brakuje znacznika konfiguracji.
@@ -53,8 +57,8 @@ def load_base_script() -> BaseScript:
     missing = [marker for marker in MARKERS if minified.count(marker) != 1]
     if missing:
         raise RuntimeError(f"Szablon {SCRIPT_PATH.name} nie zawiera znaczników: {', '.join(missing)}.")
-    version = hashlib.sha256(source.encode()).hexdigest()[:12]
-    return BaseScript(content=minified, version=version)
+    version = hashlib.sha256(f"{source}\n{AI_BOT_PATTERN}".encode()).hexdigest()[:12]
+    return BaseScript(content=minified.replace(BOT_PATTERN_MARKER, js_literal(AI_BOT_PATTERN)), version=version)
 
 
 def js_literal(value: str | int) -> str:

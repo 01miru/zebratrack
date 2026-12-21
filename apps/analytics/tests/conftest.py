@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 from django.utils import timezone
 
-from apps.tracking.models import Conversion, PageView, Project
+from apps.tracking.models import BotVisit, Conversion, PageView, Project
 
 NOW = timezone.make_aware(datetime(2026, 12, 20, 12, 0))
 SITE = "https://sklep.example.pl"
@@ -63,6 +63,29 @@ def make_conversion(project):
             currency=currency,
         )
         _received(Conversion, record, days_ago, 30)
+        return record
+
+    return make
+
+
+@pytest.fixture
+def make_bot_visit(project):
+    """Fabryka wizyt botów AI w projekcie `project` (lub innym), z czasem względem NOW."""
+
+    def make(name, operator, purpose, path="/", *, status=200, days_ago=1, **fields):
+        fields.setdefault("project", project)
+        record = BotVisit.objects.create(
+            origin=SITE,
+            url=SITE + path,
+            session_id="bot",
+            user_agent=name,
+            bot_name=name,
+            operator=operator,
+            purpose=purpose,
+            status_code=status,
+            **fields,
+        )
+        _received(BotVisit, record, days_ago, 0)
         return record
 
     return make
