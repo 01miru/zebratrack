@@ -10,6 +10,11 @@ def generate_ingest_key() -> str:
     return secrets.token_urlsafe(32)
 
 
+def generate_public_key() -> str:
+    """Zwraca losowy, niezgadywalny klucz w adresie skryptu (22 znaki base64url)."""
+    return secrets.token_urlsafe(16)
+
+
 class Project(models.Model):
     """Projekt analityczny przypisany do jednej lub wielu witryn."""
 
@@ -34,6 +39,14 @@ class Project(models.Model):
         default=generate_ingest_key,
         editable=False,
         help_text="Sekret wtyczki serwerowej (boty AI). Nie umieszczaj go w kodzie strony.",
+    )
+    public_key = models.CharField(
+        "klucz publiczny skryptu",
+        max_length=32,
+        unique=True,
+        default=generate_public_key,
+        editable=False,
+        help_text="Identyfikuje projekt w adresie zebratrack.js. Nie jest sekretem (widać go w kodzie strony).",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

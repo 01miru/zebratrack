@@ -19,6 +19,7 @@ def test_creates_project_with_normalized_unique_origins():
         "https://www.new.example.test",
     ]
     assert f"#{project.pk}" in out.getvalue()
+    assert f"/collect/zebratrack/{project.public_key}.js" in out.getvalue()
 
 
 @pytest.mark.parametrize(

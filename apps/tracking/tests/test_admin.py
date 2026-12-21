@@ -31,7 +31,9 @@ def test_collected_data_is_read_only(admin_client, model):
 def test_change_page_shows_install_snippet(admin_client, project, settings):
     settings.ZEBRATRACK_PUBLIC_URL = "https://api.example.test"
     response = admin_client.get(reverse("admin:tracking_project_change", args=[project.pk]))
-    expected = f"&lt;script async src=&quot;https://api.example.test/collect/zebratrack/{project.pk}.js&quot;&gt;"
+    expected = (
+        f"&lt;script async src=&quot;https://api.example.test/collect/zebratrack/{project.public_key}.js&quot;&gt;"
+    )
     assert expected in response.content.decode()
 
 
@@ -60,7 +62,7 @@ def test_add_page_has_no_install_snippet(admin_client):
 def test_project_list_shows_script_url(admin_client, project, settings):
     settings.ZEBRATRACK_PUBLIC_URL = "https://api.example.test"
     response = admin_client.get(reverse("admin:tracking_project_changelist"))
-    assert f"https://api.example.test/collect/zebratrack/{project.pk}.js" in response.content.decode()
+    assert f"https://api.example.test/collect/zebratrack/{project.public_key}.js" in response.content.decode()
 
 
 @pytest.fixture

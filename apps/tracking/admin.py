@@ -34,8 +34,8 @@ class ProjectAdmin(ModelAdmin):
     list_display_links = ("id", "name")
     list_filter = (("is_active", BooleanRadioFilter),)
     search_fields = ("name",)
-    fields = ("name", "is_active", "privacy_mode", "ingest_key")
-    readonly_fields = ("ingest_key",)
+    fields = ("name", "is_active", "privacy_mode", "public_key", "ingest_key")
+    readonly_fields = ("public_key", "ingest_key")
     inlines = [OriginInline]
     warn_unsaved_form = True
     change_form_after_template = "tracking/admin/install_snippet.html"
@@ -64,17 +64,22 @@ class ProjectAdmin(ModelAdmin):
 
         @display(description="Skrypt")
         def script(obj):
-            return format_html("<code>{}</code>", script_url(base_url, obj.pk))
+            return format_html("<code>{}</code>", script_url(base_url, obj.public_key))
 
         return (*self.list_display, script)
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         """Przekazuje do szablonu tag skryptu projektu do skopiowania."""
-        if str(object_id).isdigit():
+        public_key = (
+            Project.objects.filter(pk=object_id).values_list("public_key", flat=True).first()
+            if str(object_id).isdigit()
+            else None
+        )
+        if public_key:
             base_url = public_base_url(request)
             extra_context = {
                 **(extra_context or {}),
-                "install_snippet": script_tag(script_url(base_url, int(object_id))),
+                "install_snippet": script_tag(script_url(base_url, public_key)),
                 "bot_endpoint": bot_endpoint(base_url),
                 "wordpress_plugin_url": reverse("admin:tracking_project_wordpress_plugin", args=[object_id]),
                 "prestashop_module_url": reverse("admin:tracking_project_prestashop_module", args=[object_id]),

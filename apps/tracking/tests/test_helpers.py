@@ -16,7 +16,8 @@ def test_public_base_url_falls_back_to_https_request_host(settings, secure):
 
 
 def test_script_url():
-    assert script_url("https://api.example.test", 7) == "https://api.example.test/collect/zebratrack/7.js"
+    key = "Xk3v9QpL2mTzR8wYb1Nc0A"
+    assert script_url("https://api.example.test", key) == f"https://api.example.test/collect/zebratrack/{key}.js"
 
 
 def test_script_tag_escapes_url():

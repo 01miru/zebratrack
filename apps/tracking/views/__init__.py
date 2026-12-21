@@ -3,6 +3,7 @@ from .booksy import BooksyView
 from .bot_visit import BotVisitView
 from .collector import CollectorView
 from .conversion import ConversionView
+from .legacy_script import LegacyTrackerScriptView
 from .pageview import PageViewView
 from .plugin_download import PluginDownloadView
 from .prestashop_module import PrestaShopModuleView
@@ -15,6 +16,7 @@ __all__ = [
     "BotVisitView",
     "CollectorView",
     "ConversionView",
+    "LegacyTrackerScriptView",
     "PageViewView",
     "PluginDownloadView",
     "PrestaShopModuleView",

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.core.exceptions import ValidationError
 
@@ -35,3 +37,8 @@ def test_ingest_key_survives_save(project):
     project.name = "Nowa nazwa"
     project.save()
     assert Project.objects.get(pk=project.pk).ingest_key == key
+
+
+def test_projects_get_distinct_public_keys(project, other_project):
+    assert re.fullmatch(r"[A-Za-z0-9_-]{22}", project.public_key)
+    assert project.public_key != other_project.public_key

@@ -134,7 +134,7 @@ class Zebratrackaibots extends Module
             ['name' => 'endpoint', 'label' => 'Endpoint (https://…/collect/bot)', 'type' => 'text'],
             ['name' => 'project_id', 'label' => 'ID projektu', 'type' => 'text'],
             ['name' => 'ingest_key', 'label' => 'Klucz serwerowy', 'type' => 'password'],
-            ['name' => 'script_url', 'label' => 'Adres skryptu JS (https://…/collect/zebratrack/<ID>.js)', 'type' => 'text'],
+            ['name' => 'script_url', 'label' => 'Adres skryptu JS (https://…/collect/zebratrack/<klucz>.js)', 'type' => 'text'],
         ];
         $helper = new HelperForm();
         $helper->module = $this;

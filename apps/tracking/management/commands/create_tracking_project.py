@@ -33,7 +33,7 @@ class Command(BaseCommand):
             raise CommandError(str(exc)) from exc
         project = Project.objects.create(name=name)
         ProjectOrigin.objects.bulk_create([ProjectOrigin(project=project, origin=o) for o in origins])
-        path = reverse("tracking:script", args=[project.pk])
+        path = reverse("tracking:script", args=[project.public_key])
         self.stdout.write(
             self.style.SUCCESS(
                 f"Projekt #{project.pk} utworzony. Skrypt: <adres backendu>{path} (gotowy tag w panelu admina)."

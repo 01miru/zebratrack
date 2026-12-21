@@ -32,7 +32,9 @@ class PluginDownloadView(View):
 
         try:
             base_url = public_base_url(request)
-            archive = self.service_class.call(project.pk, bot_endpoint(base_url), script_url(base_url, project.pk))
+            archive = self.service_class.call(
+                project.pk, bot_endpoint(base_url), script_url(base_url, project.public_key)
+            )
         except ProjectAccessError as exc:
             raise Http404(str(exc)) from exc
 

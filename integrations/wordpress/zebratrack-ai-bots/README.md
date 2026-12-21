@@ -21,7 +21,7 @@ serwera i zgłasza wizytę do endpointu `/collect/bot`. Wyniki są w panelu Zebr
    define('ZT_AI_BOTS_ENDPOINT', 'https://analytics.example.pl/collect/bot');
    define('ZT_AI_BOTS_PROJECT_ID', 1);
    define('ZT_AI_BOTS_KEY', '…');
-   define('ZT_AI_BOTS_SCRIPT_URL', 'https://analytics.example.pl/collect/zebratrack/1.js');
+   define('ZT_AI_BOTS_SCRIPT_URL', 'https://analytics.example.pl/collect/zebratrack/Xk3v9QpL2mTzR8wYb1Nc0A.js');
    ```
 
 Kolejność ustawień: stałe z `wp-config.php`, potem panel WordPressa, na końcu `config.php` z ZIP-a.

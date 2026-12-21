@@ -16,11 +16,15 @@ class TrackerScriptView(View):
     """Zwraca zminifikowany skrypt z konfiguracją projektu, z cache przeglądarki i ETag."""
 
     http_method_names = ["get", "head"]
+    # Parametr trasy identyfikujący projekt i pole modelu, po którym go szukamy.
+    url_kwarg = "public_key"
+    lookup_field = "public_key"
 
-    def get(self, request: HttpRequest, project_id: int) -> HttpResponseBase:
+    def get(self, request: HttpRequest, **kwargs: str | int) -> HttpResponseBase:
         """Zwraca skrypt albo 304, gdy przeglądarka ma aktualną wersję."""
+        lookup = {self.lookup_field: kwargs[self.url_kwarg]}
         try:
-            script = TrackerScriptService.call(project_id, public_base_url(request))
+            script = TrackerScriptService.call(lookup, public_base_url(request))
         except ProjectAccessError as exc:
             raise Http404(str(exc)) from exc
 

@@ -60,9 +60,9 @@ def public_base_url(request: HttpRequest) -> str:
     return settings.ZEBRATRACK_PUBLIC_URL or f"https://{request.get_host()}"
 
 
-def script_url(base_url: str, project_id: int) -> str:
-    """Zwraca pełny adres skryptu zebratrack.js projektu."""
-    return base_url + reverse("tracking:script", args=[project_id])
+def script_url(base_url: str, public_key: str) -> str:
+    """Zwraca pełny adres skryptu zebratrack.js projektu (po kluczu publicznym, nie po ID)."""
+    return base_url + reverse("tracking:script", args=[public_key])
 
 
 def bot_endpoint(base_url: str) -> str:
