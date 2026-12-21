@@ -190,6 +190,9 @@ curl -i http://127.0.0.1:8000/collect/booksy \
 | Conversion (tracking_conversion) | typ, wartość, etykieta, kwota, waluta, referencja zamówienia |
 | ConversionItem (tracking_conversionitem) | pozycje konwersji, ID i wariant, nazwa, cena jednostkowa, ilość, URL produktu |
 | BooksyTrace (tracking_booksytrace) | wymiary, etapy, stan rezerwacji |
+| SeoCrawl (seo_seocrawl) | kolejka i historia crawli audytu SEO (witryna, stan, postęp, błąd) |
+| SeoPage (seo_seopage) | adres z mapy witryny i dane z HTML: kod HTTP, tytuł, opis, H1, canonical, noindex, słowa, obrazy |
+| SeoIssue (seo_seoissue) | problemy SEO stron: reguła, priorytet, szczegóły, ignorowanie, data rozwiązania |
 
 Wszystkie rekordy zdarzeń mają czas odebrania przez serwer i klucz
 obcy projektu. Konwersja i jej produkty zapisywane są w jednej
@@ -226,6 +229,52 @@ więc obejmuje to także dane zebrane wcześniej. Sesja to session_id
 trackera; jej kanał i strona wejścia wynikają z pierwszej odsłony
 w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
 
+### Audyt SEO
+
+Strona /admin/audyt-seo/ (menu „Analiza” → „Audyt SEO”) sprawdza witryny
+projektu crawlerem. Przy każdej dozwolonej witrynie projektu jest przycisk
+„Uruchom audyt” (wymaga uprawnienia seo.add_seocrawl), który dodaje crawl
+do kolejki. Crawl wykonuje komenda `crawl_seo` uruchamiana z crona
+(sekcja 6), więc wyniki pojawiają się po jej najbliższym przebiegu.
+Witryny audytowane choć raz są crawlowane ponownie co
+`SEO_CRAWL_INTERVAL_DAYS` dni (domyślnie 7).
+
+Crawler (apps/seo/crawler/):
+
+- czyta mapę witryny: wiersze `Sitemap:` z robots.txt, a gdy ich nie ma,
+  /sitemap.xml, /sitemap_index.xml i /wp-sitemap.xml; rozwija indeksy map
+  i mapy .gz, pomija adresy spoza witryny, najwyżej 5000 stron na crawl;
+- pobiera strony biblioteką requests po kolei, z przerwą `SEO_CRAWL_DELAY`
+  między żądaniami, bez podążania za przekierowaniami, z limitem 3 MB
+  na stronę i User-Agentem `ZebraTrackBot/1.0`;
+- nie łączy się z adresami w sieci prywatnej (127.0.0.1, 10.x, 169.254.x
+  itd.), żeby Origin wpisany w panelu nie prowadził do usług serwera;
+- z robots.txt bierze tylko adresy map (nie respektuje `Disallow`, bo
+  audytuje witryny klientów za ich zgodą);
+- nie uruchamia JavaScriptu: strony renderowane w przeglądarce będą
+  wyglądały na puste (WordPress i PrestaShop renderują HTML na serwerze).
+
+Reguły (apps/seo/rules/, progi w thresholds.py):
+
+| Priorytet | Problemy |
+|---|---|
+| wysoki | błąd pobrania, błąd HTTP 4xx/5xx, noindex strony z mapy witryny, brak tytułu, brak meta description, powielony tytuł |
+| średni | przekierowanie adresu z mapy, tytuł ponad 60 znaków, meta description ponad 160 znaków, powielony meta description, brak H1, canonical wskazujący inny adres, obrazy bez alt |
+| niski | tytuł poniżej 30 znaków, meta description poniżej 70 znaków, kilka H1, mniej niż 150 słów treści, ścieżka adresu ponad 115 znaków |
+
+Reguły treści działają tylko na stronach HTML pobranych z kodem 200.
+Liczba słów pomija skrypty, style, nagłówek, menu i stopkę strony.
+Duplikaty są liczone w obrębie języka strony (atrybut `lang`) na koniec
+crawla. Strony, których nie ma już w mapie witryny, są oznaczane jako
+usunięte, a ich problemy jako rozwiązane. Problem, który zniknął przy
+kolejnym crawlu, dostaje datę rozwiązania i zostaje w historii.
+
+Lista „Problemy SEO” (/admin/seo/seoissue/) ma filtry statusu (domyślnie
+otwarte), projektu, reguły i priorytetu oraz akcje „Ignoruj” i „Przywróć”
+(np. dla celowego noindex). Zignorowane problemy nie liczą się
+w podsumowaniu. Kolejka i historia crawli są w /admin/seo/seocrawl/,
+a dane stron w /admin/seo/seopage/.
+
 ## 6. PostgreSQL i produkcja
 
 SQLite jest do lokalnego developmentu. Przy równoległym ruchu
@@ -252,6 +301,12 @@ POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
 # Dla zdalnego PostgreSQL z certyfikatem ustaw SSL odpowiednio do dostawcy.
 # POSTGRES_SSLMODE=verify-full
+# Audyt SEO (opcjonalne, wartości domyślne):
+# SEO_CRAWL_LOCK_FILE=/tmp/zebratrack-crawl-seo.lock
+# SEO_CRAWL_INTERVAL_DAYS=7
+# SEO_CRAWL_DELAY=0.5
+# Tylko lokalnie, do crawlowania http://127.0.0.1:
+# SEO_CRAWL_ALLOW_PRIVATE=1
 ```
 
 Następnie:
@@ -262,6 +317,20 @@ python manage.py collectstatic --noinput
 python manage.py check --deploy
 gunicorn config.wsgi:application --bind 127.0.0.1:8000
 ```
+
+Audyt SEO wymaga crona uruchamiającego crawler, np. co 5 minut:
+
+```cron
+*/5 * * * * cd /sciezka/do/projektu && .venv/bin/python manage.py crawl_seo --max-seconds 240
+```
+
+Komenda przetwarza kolejkę crawli przez `--max-seconds` sekund (ustaw mniej
+niż odstęp crona) i przerywa pracę; niedokończony crawl kontynuuje następne
+uruchomienie. Blokada pliku `SEO_CRAWL_LOCK_FILE` sprawia, że gdy poprzedni
+przebieg jeszcze trwa, kolejny od razu się kończy. Plik blokady musi leżeć
+na dysku lokalnym serwera, na którym działa cron. Klienci z Cloudflare lub
+innym WAF mogą musieć dopuścić User-Agent `ZebraTrackBot`; zablokowany
+crawler zgłosi na ich stronach błędy pobrania.
 
 Uruchom Gunicorn za własnym reverse proxy z TLS, np. Nginx.
 Proxy musi serwować /static/ bezpośrednio z katalogu staticfiles/
@@ -292,7 +361,8 @@ zweryfikowanych eventów serwerowych i uwierzytelnionych webhooków,
 jeśli rozliczasz przychód lub prowizję. Backend celowo zachowuje wszystkie
 zaakceptowane zdarzenia; nie eliminuje identycznych żądań według zgadywanej
 sygnatury (mogą oznaczać odrębne kliknięcia), nie ma event_id z istniejącego JS.
-Nie ma też gotowych raportów BI ani infrastruktury kolejkowej.
+Nie ma też gotowych raportów BI ani infrastruktury kolejkowej (crawler
+audytu SEO korzysta z tabeli `SeoCrawl` jako kolejki i z crona).
 
 ## 7. Testy
 
@@ -306,5 +376,8 @@ Testy (pytest) leżą w pakietach `apps/<app>/tests/`, podzielonych jak kod:
 `services/`, `views/` i pliki `test_<moduł>.py` dla pozostałych modułów.
 Dołączone testy sprawdzają wszystkie cztery endpointy, typy konwersji,
 pozycje zamówień, powiązania identyfikatorów, brak kwoty, CORS,
-filtrowanie URL, błędne dane i limity. Testy uruchomiono na Django 5.2
+filtrowanie URL, błędne dane i limity, a w audycie SEO: reguły, odczyt
+map witryny, parser HTML, pobieranie stron (lokalny serwer HTTP), kolejkę,
+blokadę i komendę `crawl_seo`. Testy crawla nie łączą się z internetem:
+fixture `site` podmienia pobieranie stron. Testy uruchomiono na Django 5.2
 i SQLite. Nie testowano zewnętrznego wdrożenia HTTPS ani PostgreSQL.

@@ -5,6 +5,7 @@ Domyślne wartości służą wyłącznie do lokalnego developmentu.
 """
 
 import os
+import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -77,6 +78,17 @@ ZEBRATRACK_PUBLIC_URL = public_url(os.environ.get("ZEBRATRACK_PUBLIC_URL", ""))
 # Ile sekund przeglądarka trzyma skrypt w cache, zanim zapyta ponownie (z ETag, zwykle 304).
 ZEBRATRACK_SCRIPT_MAX_AGE = 3600
 
+# Audyt SEO: crawler uruchamiany z crona (`manage.py crawl_seo`); blokada w pliku chroni przed nakładaniem się.
+SEO_CRAWL_LOCK_FILE = os.environ.get(
+    "SEO_CRAWL_LOCK_FILE", os.path.join(tempfile.gettempdir(), "zebratrack-crawl-seo.lock")
+)
+# Co ile dni powtarzać crawl witryny, dla której audyt uruchomiono ręcznie.
+SEO_CRAWL_INTERVAL_DAYS = int(os.environ.get("SEO_CRAWL_INTERVAL_DAYS", "7"))
+# Przerwa między żądaniami do jednej witryny (sekundy), żeby nie obciążać serwera klienta.
+SEO_CRAWL_DELAY = float(os.environ.get("SEO_CRAWL_DELAY", "0.5"))
+# Tylko do lokalnych testów: pozwala crawlować adresy w sieci prywatnej (np. http://127.0.0.1).
+SEO_CRAWL_ALLOW_PRIVATE = env_bool("SEO_CRAWL_ALLOW_PRIVATE", False)
+
 INSTALLED_APPS = [
     # Unfold musi być przed django.contrib.admin, aby nadpisać jego szablony.
     "unfold",
@@ -90,6 +102,7 @@ INSTALLED_APPS = [
     "apps.tracking",
     "apps.healthcheck",
     "apps.analytics",
+    "apps.seo",
     "apps.accounts",
 ]
 
@@ -193,6 +206,18 @@ UNFOLD = {
                         "icon": "query_stats",
                         "link": reverse_lazy("analytics:seo_dashboard"),
                         "permission": lambda request: request.user.has_perm("tracking.view_project"),
+                    },
+                    {
+                        "title": "Audyt SEO",
+                        "icon": "fact_check",
+                        "link": reverse_lazy("seo_panel:audit"),
+                        "permission": lambda request: request.user.has_perm("tracking.view_project"),
+                    },
+                    {
+                        "title": "Problemy SEO",
+                        "icon": "report",
+                        "link": reverse_lazy("admin:seo_seoissue_changelist"),
+                        "permission": lambda request: request.user.has_perm("seo.view_seoissue"),
                     },
                 ],
             },

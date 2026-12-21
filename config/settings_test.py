@@ -17,3 +17,6 @@ DATABASES = {
 
 # Szybki hasher – domyślny PBKDF2 celowo jest wolny i spowalnia tworzenie użytkowników w testach.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Crawler w testach nie czeka między żądaniami.
+SEO_CRAWL_DELAY = 0

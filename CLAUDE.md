@@ -66,3 +66,16 @@ uv run pytest
 - Nie importuj widoków w `__init__.py` samej aplikacji (`apps/<app>/__init__.py`) — załadowałoby to modele przed
   gotowością rejestru aplikacji Django.
 - Osobne odpowiedzialności to osobne aplikacje (np. `apps/healthcheck` dla `/health/`, nie w `config/urls.py`).
+
+## Audyt SEO (`apps/seo`)
+
+- Crawler (`apps/seo/crawler/`) czyta mapę witryny (robots.txt → `Sitemap:`, potem `/sitemap.xml` itd.) i pobiera
+  strony bez podążania za przekierowaniami, z blokadą adresów prywatnych (SSRF). Dane z HTML trafiają do `SeoPage`.
+- Kolejką jest model `SeoCrawl`: panel (`/admin/audyt-seo/`) dodaje crawl, a komenda `manage.py crawl_seo`
+  (cron, np. co 5 min, z `--max-seconds` krótszym niż odstęp) przetwarza go pod blokadą pliku `SEO_CRAWL_LOCK_FILE`.
+  Crawl przerwany limitem czasu zostaje `running` i jest wznawiany. Witryny audytowane choć raz są crawlowane
+  ponownie co `SEO_CRAWL_INTERVAL_DAYS`.
+- Reguły audytu są w `apps/seo/rules/` (progi w `thresholds.py`): reguły stron (`PAGE_RULES`) działają po pobraniu
+  strony, reguły całej witryny (`SITE_RULES`, duplikaty) przy zakończeniu crawla. Nowa reguła = klasa reguły
+  + wartość w `SeoIssue.Rule` + wpis w rejestrze w `rules/__init__.py`.
+- Testy nie wykonują żądań sieciowych: fixture `site` (`apps/seo/tests/conftest.py`) podmienia `crawler.fetch`.
