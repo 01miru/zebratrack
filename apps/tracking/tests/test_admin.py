@@ -47,6 +47,11 @@ def test_change_page_links_wordpress_plugin(admin_client, project):
     assert reverse("admin:tracking_project_wordpress_plugin", args=[project.pk]) in content
 
 
+def test_change_page_links_prestashop_module(admin_client, project):
+    content = admin_client.get(reverse("admin:tracking_project_change", args=[project.pk])).content.decode()
+    assert reverse("admin:tracking_project_prestashop_module", args=[project.pk]) in content
+
+
 def test_add_page_has_no_install_snippet(admin_client):
     response = admin_client.get(reverse("admin:tracking_project_add"))
     assert "zt-install-snippet" not in response.content.decode()

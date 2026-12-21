@@ -4,6 +4,8 @@ from .bot_visit import BotVisitView
 from .collector import CollectorView
 from .conversion import ConversionView
 from .pageview import PageViewView
+from .plugin_download import PluginDownloadView
+from .prestashop_module import PrestaShopModuleView
 from .script import TrackerScriptView
 from .wordpress_plugin import WordPressPluginView
 
@@ -14,6 +16,8 @@ __all__ = [
     "CollectorView",
     "ConversionView",
     "PageViewView",
+    "PluginDownloadView",
+    "PrestaShopModuleView",
     "TrackerScriptView",
     "WordPressPluginView",
 ]

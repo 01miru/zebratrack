@@ -1,6 +1,7 @@
 # ZebraTrack AI Bots — wtyczka WordPress
 
-Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot i inne) pobierają tylko HTML i nie uruchamiają
+Wtyczka robi dwie rzeczy: ładuje na stronach skrypt `zebratrack.js` (odsłony, konwersje) oraz zgłasza
+wizyty botów AI. Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot i inne) pobierają tylko HTML i nie uruchamiają
 JavaScriptu, więc `zebratrack.js` ich nie widzi. Wtyczka rozpoznaje je po nagłówku `User-Agent` po stronie
 serwera i zgłasza wizytę do endpointu `/collect/bot`. Wyniki są w panelu ZebraTrack: *Analiza SEO → Boty AI*.
 
@@ -20,12 +21,21 @@ serwera i zgłasza wizytę do endpointu `/collect/bot`. Wyniki są w panelu Zebr
    define('ZT_AI_BOTS_ENDPOINT', 'https://analytics.example.pl/collect/bot');
    define('ZT_AI_BOTS_PROJECT_ID', 1);
    define('ZT_AI_BOTS_KEY', '…');
+   define('ZT_AI_BOTS_SCRIPT_URL', 'https://analytics.example.pl/collect/zebratrack/1.js');
    ```
 
 Kolejność ustawień: stałe z `wp-config.php`, potem panel WordPressa, na końcu `config.php` z ZIP-a.
 `config.php` zawiera sekret, więc nie dodawaj go do repozytorium.
 
 Domena witryny (`home_url()`) musi być dodana do dozwolonych Origin projektu.
+
+## Skrypt JS
+
+Hook `wp_head` wstawia stub API (`zebraTrackConsent/Purchase/AddToCart`) i `<script async src="…">` z adresem
+`script_url`. Nie wklejaj tagu skryptu osobno (motyw, GTM), bo wtyczka robi to za Ciebie. Jeśli skrypt ma
+zostać w GTM, ustaw w `wp-config.php` `define('ZT_AI_BOTS_SCRIPT_URL', '');` – wtyczka przestanie go ładować.
+Skrypt ma blokadę przed podwójnym uruchomieniem, więc ewentualny duplikat nie policzy odsłon dwa razy.
+Stub w pliku PHP musi być zgodny z `SCRIPT_STUB` w `apps/tracking/helpers.py`.
 
 ## Jak to działa
 

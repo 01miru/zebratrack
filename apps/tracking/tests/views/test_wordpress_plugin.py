@@ -1,3 +1,6 @@
+import io
+import zipfile
+
 import pytest
 from django.contrib.auth.models import Permission, User
 from django.urls import reverse
@@ -28,6 +31,12 @@ def test_returns_zip_attachment(admin_client, plugin_url, project):
     assert result["Content-Disposition"] == f'attachment; filename="zebratrack-ai-bots-projekt-{project.pk}.zip"'
     assert "no-store" in result["Cache-Control"]
     assert result.content.startswith(b"PK")
+
+
+def test_zip_config_points_to_project_script(admin_client, plugin_url, project):
+    with zipfile.ZipFile(io.BytesIO(admin_client.get(plugin_url).content)) as zf:
+        config = zf.read("zebratrack-ai-bots/config.php").decode()
+    assert f"/collect/zebratrack/{project.pk}.js'" in config
 
 
 def test_requires_login(client, plugin_url):

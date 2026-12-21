@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: ZebraTrack AI Bots
- * Description: Zgłasza do ZebraTrack wizyty botów AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…), które nie uruchamiają JavaScriptu.
- * Version: 1.1.0
+ * Description: Ładuje skrypt ZebraTrack i zgłasza do ZebraTrack wizyty botów AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…), które nie uruchamiają JavaScriptu.
+ * Version: 1.2.0
  * Requires PHP: 7.4
  * Requires at least: 5.6
  * License: GPL-2.0-or-later
@@ -36,7 +36,7 @@ function zt_ai_bots_bundled_settings(): array
 
 /**
  * Ustawienia wtyczki. Kolejność: stałe w wp-config.php (ZT_AI_BOTS_ENDPOINT, ZT_AI_BOTS_PROJECT_ID,
- * ZT_AI_BOTS_KEY), potem wartości zapisane w panelu, na końcu config.php z ZIP-a pobranego z ZebraTrack.
+ * ZT_AI_BOTS_KEY, ZT_AI_BOTS_SCRIPT_URL; pusty ZT_AI_BOTS_SCRIPT_URL wyłącza ładowanie skryptu), potem wartości zapisane w panelu, na końcu config.php z ZIP-a pobranego z ZebraTrack.
  */
 function zt_ai_bots_settings(): array
 {
@@ -47,6 +47,7 @@ function zt_ai_bots_settings(): array
         'endpoint' => 'ZT_AI_BOTS_ENDPOINT',
         'project_id' => 'ZT_AI_BOTS_PROJECT_ID',
         'ingest_key' => 'ZT_AI_BOTS_KEY',
+        'script_url' => 'ZT_AI_BOTS_SCRIPT_URL',
     ];
     $settings = [];
     foreach ($constants as $name => $constant) {
@@ -133,6 +134,29 @@ function zt_ai_bots_report(): void
 }
 add_action('shutdown', 'zt_ai_bots_report', 0);
 
+/* ── Skrypt JS ── */
+
+/*
+ * Stub API trackera (kolejka window._ztq do czasu załadowania skryptu). Trzymaj w zgodzie z SCRIPT_STUB
+ * w apps/tracking/helpers.py.
+ */
+const ZT_AI_BOTS_SCRIPT_STUB = 'window._ztq=window._ztq||[];["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});';
+
+/** Wstawia w <head> stub API i tag skryptu zebratrack.js projektu. */
+function zt_ai_bots_print_script(): void
+{
+    if (is_admin() || is_feed() || is_customize_preview()) {
+        return;
+    }
+    $url = zt_ai_bots_settings()['script_url'];
+    if ($url === '') {
+        return;
+    }
+    echo '<script>' . ZT_AI_BOTS_SCRIPT_STUB . '</script>' . "\n";
+    echo '<script async src="' . esc_url($url) . '"></script>' . "\n";
+}
+add_action('wp_head', 'zt_ai_bots_print_script', 1);
+
 /* ── Panel ustawień ── */
 
 function zt_ai_bots_sanitize($input): array
@@ -141,7 +165,8 @@ function zt_ai_bots_sanitize($input): array
     $endpoint = esc_url_raw(trim((string) ($input['endpoint'] ?? '')), ['https']);
     $project_id = preg_replace('/\D/', '', (string) ($input['project_id'] ?? ''));
     $key = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($input['ingest_key'] ?? ''));
-    return ['endpoint' => $endpoint, 'project_id' => $project_id, 'ingest_key' => $key];
+    $script_url = esc_url_raw(trim((string) ($input['script_url'] ?? '')), ['https']);
+    return ['endpoint' => $endpoint, 'project_id' => $project_id, 'ingest_key' => $key, 'script_url' => $script_url];
 }
 
 function zt_ai_bots_admin_init(): void
@@ -152,6 +177,7 @@ function zt_ai_bots_admin_init(): void
         'endpoint' => 'Endpoint (https://…/collect/bot)',
         'project_id' => 'ID projektu',
         'ingest_key' => 'Klucz serwerowy',
+        'script_url' => 'Adres skryptu JS (https://…/collect/zebratrack/<ID>.js)',
     ];
     foreach ($fields as $name => $label) {
         add_settings_field($name, $label, 'zt_ai_bots_field', 'zt_ai_bots', 'zt_ai_bots_main', ['name' => $name]);

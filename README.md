@@ -91,7 +91,7 @@ zdarzenia dopiero po uzyskaniu zgody. Własny banner może wywołać
 window.zebraTrackConsent(true) przy zgodzie i false przy odmowie/cofnięciu.
 Nie włączaj trybu standard bez zweryfikowania wymagań prywatności.
 
-### Boty AI (WordPress)
+### Boty AI (WordPress, PrestaShop)
 
 Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…) nie uruchamiają
 JavaScriptu, więc skrypt ich nie widzi. Na stronach WordPress liczy je wtyczka
@@ -99,6 +99,9 @@ JavaScriptu, więc skrypt ich nie widzi. Na stronach WordPress liczy je wtyczka
 wysyła zgłoszenia z serwera na `POST /collect/bot` i uwierzytelnia się
 kluczem serwerowym projektu, widocznym na stronie projektu w panelu. Wyniki są
 w sekcji „Boty AI” panelu Analiza SEO.
+
+Dla sklepów PrestaShop 9 jest odpowiednik: moduł `integrations/prestashop/zebratrackaibots`
+(instrukcja w jego README), pobierany z panelu projektu jako ZIP z gotową konfiguracją.
 
 ## 4. API
 
