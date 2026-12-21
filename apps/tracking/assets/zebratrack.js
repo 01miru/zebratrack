@@ -38,7 +38,7 @@ registry[PROJECT_ID] = true;
 /* Nie wysyłamy fragmentów # ani dowolnych parametrów z adresu (np. tokenów płatności).
  * Zachowujemy wyłącznie parametry kampanii; identyfikatory zamówień są pobierane osobno.
  */
-var CAMPAIGN_KEYS = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','gclid','fbclid','msclkid','ttclid','dclid','twclid'];
+var CAMPAIGN_KEYS = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','gclid','fbclid','msclkid','ttclid','dclid','twclid','srsltid'];
 function ztSafeUrl(raw) {
   if(!raw)return '';
   try { var u = new URL(raw, location.href); if(!/^https?:$/.test(u.protocol))return '';

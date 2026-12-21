@@ -23,6 +23,8 @@ class AdVisit(CollectedEvent):
     ttclid = models.CharField(max_length=500, blank=True)
     dclid = models.CharField(max_length=500, blank=True)
     twclid = models.CharField(max_length=500, blank=True)
+    # Automatyczne tagowanie Merchant Center (bezpłatne wpisy produktów w Google).
+    srsltid = models.CharField(max_length=500, blank=True)
 
     class Meta(CollectedEvent.Meta):
         indexes = [

@@ -117,7 +117,7 @@ a nie uwierzytelnione endpointy płatności.
 | Endpoint | Pozostałe pola |
 |---|---|
 | /collect/pageview | visitor_id, ad_session_id, referrer, title, event=pageview/leave |
-| /collect/ads | referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, gclid, fbclid, msclkid, ttclid, dclid, twclid |
+| /collect/ads | referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term, utm_id, gclid, fbclid, msclkid, ttclid, dclid, twclid, srsltid |
 | /collect/conversion | visitor_id, ad_session_id, event_type, event_value, event_label, items (tablica JSON, najwyżej 50 produktów) |
 | /collect/booksy | w, trace (wysokości oddzielone przecinkiem), done (1/0/puste), steps (time,login) |
 
