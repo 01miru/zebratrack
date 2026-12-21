@@ -91,6 +91,15 @@ zdarzenia dopiero po uzyskaniu zgody. Własny banner może wywołać
 window.zebraTrackConsent(true) przy zgodzie i false przy odmowie/cofnięciu.
 Nie włączaj trybu standard bez zweryfikowania wymagań prywatności.
 
+### Boty AI (WordPress)
+
+Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…) nie uruchamiają
+JavaScriptu, więc skrypt ich nie widzi. Na stronach WordPress liczy je wtyczka
+`integrations/wordpress/zebratrack-ai-bots` (instrukcja w jej README). Wtyczka
+wysyła zgłoszenia z serwera na `POST /collect/bot` i uwierzytelnia się
+kluczem serwerowym projektu, widocznym na stronie projektu w panelu. Wyniki są
+w sekcji „Boty AI” panelu Analiza SEO.
+
 ## 4. API
 
 Każdy endpoint przyjmuje POST application/x-www-form-urlencoded.

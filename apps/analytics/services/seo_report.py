@@ -6,6 +6,7 @@ from datetime import datetime
 from apps.tracking.models import Project
 from apps.tracking.services import BaseService
 
+from .ai_bots import AiBots, AiBotsService
 from .conversions import ConversionsByChannelService, ConversionsReport
 from .landing_pages import LandingPage, LandingPagesService
 from .period import PeriodService, ReportPeriod
@@ -29,6 +30,7 @@ class SeoReport:
     sources: TrafficSources
     titles: TitleAudit
     conversions: ConversionsReport
+    ai_bots: AiBots
 
 
 class SeoReportService(BaseService[SeoReport]):
@@ -54,6 +56,7 @@ class SeoReportService(BaseService[SeoReport]):
             sources=TrafficSourcesService.call(sessions),
             titles=TitleAuditService.call(self.project, period),
             conversions=conversions,
+            ai_bots=AiBotsService.call(self.project, period),
         )
 
     def summary(self, period: ReportPeriod) -> TrafficSummary:

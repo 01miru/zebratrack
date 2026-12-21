@@ -10,6 +10,7 @@ var CONFIG = {
   apiBaseUrl: '__ZT_API_BASE_URL__', // adres backendu, bez końcowego /
   projectId: '__ZT_PROJECT_ID__', // ID projektu w backendzie
   privacyMode: '__ZT_PRIVACY_MODE__', // consent | cookieless | standard
+  botPattern: '__ZT_BOT_PATTERN__', // User-Agenty botów AI (liczy je wtyczka serwerowa, nie ten skrypt)
   endpoints: {
     pageview: '/collect/pageview',
     ads: '/collect/ads',
@@ -26,6 +27,10 @@ try {
 } catch(e) { console.warn('[ZebraTrack] Ustaw CONFIG.apiBaseUrl na własny adres HTTPS.'); return; }
 if (!Number.isInteger(PROJECT_ID) || PROJECT_ID <= 0) { console.warn('[ZebraTrack] Ustaw CONFIG.projectId.'); return; }
 if (['consent','cookieless','standard'].indexOf(CONFIG.privacyMode) < 0) { console.warn('[ZebraTrack] Nieznany tryb prywatności.'); return; }
+/* Boty AI renderujące JS i przeglądarki sterowane automatycznie nie są liczone jako odsłony:
+ * boty AI rejestruje wtyczka serwerowa (BotVisit), więc wysyłka stąd dublowałaby wizytę.
+ */
+try { if (navigator.webdriver || new RegExp(CONFIG.botPattern, 'i').test(navigator.userAgent || '')) return; } catch(e) {}
 var registry = window.__zebraTrack = window.__zebraTrack || {};
 if (registry[PROJECT_ID]) return; // blokada dwukrotnego uruchomienia
 registry[PROJECT_ID] = true;

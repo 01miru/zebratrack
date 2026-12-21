@@ -7,3 +7,4 @@ staticfiles/
 .pytest_cache/
 .ruff_cache/
 .vscode/
+integrations/wordpress/zebratrack-ai-bots/config.php

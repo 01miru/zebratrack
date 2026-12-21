@@ -36,6 +36,37 @@ AI_DOMAINS = (
     "meta.ai",
     "groq.com",
 )
+# Boty AI: (token w User-Agent = nazwa bota, operator, cel). Cel: training, search lub user (pobranie na żądanie
+# użytkownika czatu). Gemini nie ma własnego UA (pobiera przez Googlebota), więc nie da się go tu rozpoznać.
+AI_BOTS = (
+    ("GPTBot", "OpenAI", "training"),
+    ("OAI-SearchBot", "OpenAI", "search"),
+    ("ChatGPT-User", "OpenAI", "user"),
+    ("ClaudeBot", "Anthropic", "training"),
+    ("Claude-SearchBot", "Anthropic", "search"),
+    ("Claude-User", "Anthropic", "user"),
+    ("anthropic-ai", "Anthropic", "training"),
+    ("PerplexityBot", "Perplexity", "search"),
+    ("Perplexity-User", "Perplexity", "user"),
+    ("Google-CloudVertexBot", "Google", "user"),
+    ("meta-externalagent", "Meta", "training"),
+    ("meta-externalfetcher", "Meta", "user"),
+    ("Bytespider", "ByteDance", "training"),
+    ("CCBot", "Common Crawl", "training"),
+    ("Amazonbot", "Amazon", "search"),
+    ("Applebot", "Apple", "search"),
+    ("DuckAssistBot", "DuckDuckGo", "search"),
+    ("MistralAI-User", "Mistral", "user"),
+    ("cohere-training-data-crawler", "Cohere", "training"),
+    ("cohere-ai", "Cohere", "user"),
+    ("YouBot", "You.com", "search"),
+    ("PhindBot", "Phind", "search"),
+    ("AI2Bot", "Ai2", "training"),
+    ("Diffbot", "Diffbot", "training"),
+    ("Timpibot", "Timpi", "training"),
+)
+# Ten sam zestaw jako wzorzec regex (bez flag): wstrzykiwany do zebratrack.js, który nie wysyła odsłon botów.
+AI_BOT_PATTERN = "|".join(re.escape(name) for name, _, _ in AI_BOTS)
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_NUMBER = Decimal("99999999999999.9999")
 
@@ -191,3 +222,12 @@ def classify_source(referrer, url):
     if any(host == d or host.endswith("." + d) for d in AI_DOMAINS):
         return host, "ai"
     return host, "referral"
+
+
+def classify_bot(user_agent):
+    """Rozpoznaje bota AI po User-Agent i zwraca (nazwa, operator, cel)."""
+    lowered = user_agent.lower()
+    for name, operator, purpose in AI_BOTS:
+        if name.lower() in lowered:
+            return name, operator, purpose
+    raise InputError("Nieznany bot AI.")

@@ -16,4 +16,30 @@
         </span>
     </div>
 </div>
+<div class="border border-base-200 rounded-default shadow-xs mt-6 p-4 dark:border-base-800">
+    <h2 class="font-semibold mb-2 text-important">Boty AI (wtyczka WordPress)</h2>
+    <p class="mb-3 text-sm">Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…) nie uruchamiają JavaScriptu,
+        więc skrypt ich nie widzi. Na witrynie z WordPressem policzy je wtyczka, gotowa do pobrania z ustawieniami
+        tego projektu.</p>
+    <a id="zt-wordpress-plugin" href="{{ wordpress_plugin_url }}" download
+       class="bg-primary-600 font-medium inline-block px-3 py-2 rounded-default text-sm text-white">Pobierz wtyczkę (ZIP)</a>
+    <ol class="list-decimal mb-3 mt-3 pl-5 space-y-1 text-sm">
+        <li>W WordPressie wejdź w <em>Wtyczki → Dodaj nową → Wyślij wtyczkę na serwer</em>, wybierz pobrany plik ZIP
+            i kliknij <em>Zainstaluj</em>.</li>
+        <li>Kliknij <em>Włącz wtyczkę</em>. Nic więcej nie trzeba konfigurować: endpoint, ID projektu i klucz są
+            już w pliku <code>config.php</code> wtyczki.</li>
+        <li>Upewnij się, że adres witryny (np. <code>https://twojadomena.pl</code>) jest na liście dozwolonych Origin
+            powyżej.</li>
+        <li>Jeśli witryna używa cache stron (LiteSpeed Cache, WP Super Cache, Cloudflare APO…), wyklucz z niego
+            User-Agenty botów AI, bo strony z cache nie uruchamiają PHP.</li>
+    </ol>
+    <p class="mb-2 text-sm text-base-500">ZIP zawiera klucz serwerowy (sekret): nie udostępniaj go publicznie.
+        Wartości można też wpisać ręcznie w <em>Ustawienia → ZebraTrack AI Bots</em> albo w <code>wp-config.php</code>
+        (mają pierwszeństwo przed plikiem z ZIP).</p>
+    <dl class="grid gap-x-4 gap-y-1 grid-cols-[auto_1fr] text-sm">
+        <dt class="font-medium">Endpoint</dt><dd><code>{{ bot_endpoint }}</code></dd>
+        <dt class="font-medium">ID projektu</dt><dd><code>{{ original.pk }}</code></dd>
+        <dt class="font-medium">Klucz serwerowy</dt><dd><code>{{ original.ingest_key }}</code></dd>
+    </dl>
+</div>
 {% endif %}

@@ -216,6 +216,22 @@ def conversion_tables(report: SeoReport) -> dict[str, dict]:
     }
 
 
+def ai_bot_tables(report: SeoReport) -> dict:
+    """Tabele wizyt botów AI."""
+    bots = report.ai_bots
+    return {
+        "total": number(bots.total),
+        "error_rate": percent(bots.error_rate),
+        "bots": table(
+            ["Bot", "Operator", "Cel", "Wizyty"],
+            [[name, operator, purpose, number(n)] for name, operator, purpose, n in bots.bots],
+            numeric_from=3,
+        ),
+        "purposes": table(["Cel", "Wizyty"], [[label, number(n)] for label, n in bots.purposes]),
+        "pages": table(["Strona", "Wizyty"], [[path, number(n)] for path, n in bots.pages]),
+    }
+
+
 def dashboard_context(report: SeoReport) -> dict:
     """Pełny kontekst szablonu dashboardu."""
     period = report.period
@@ -230,4 +246,5 @@ def dashboard_context(report: SeoReport) -> dict:
         "sources": source_tables(report),
         "titles": title_tables(report),
         "conversions": conversion_tables(report),
+        "ai_bots": ai_bot_tables(report),
     }

@@ -61,3 +61,14 @@ def test_untrusted_page_data_is_escaped(admin_client, project, make_pageview):
 
 def test_sidebar_link(admin_client, project):
     assert URL in admin_client.get(reverse("admin:index")).content.decode()
+
+
+def test_ai_bots_section_rendered(admin_client, project, make_bot_visit):
+    make_bot_visit("GPTBot", "OpenAI", "training", "/oferta")
+    content = admin_client.get(URL).content.decode()
+    assert "Boty AI · wizyty: 1" in content
+    assert "GPTBot" in content
+
+
+def test_ai_bots_empty_hint(admin_client, project):
+    assert "Brak wizyt botów AI" in admin_client.get(URL).content.decode()

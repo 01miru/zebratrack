@@ -1,7 +1,7 @@
 import pytest
 from django.test import RequestFactory
 
-from apps.tracking.helpers import SCRIPT_STUB, public_base_url, script_tag, script_url
+from apps.tracking.helpers import SCRIPT_STUB, bot_endpoint, public_base_url, script_tag, script_url
 
 
 def test_public_base_url_prefers_setting(settings):
@@ -28,3 +28,7 @@ def test_script_tag_starts_with_api_stub():
     assert tag.startswith(SCRIPT_STUB)
     for name in ("Consent", "Purchase", "AddToCart"):
         assert f'"{name}"' in SCRIPT_STUB
+
+
+def test_bot_endpoint():
+    assert bot_endpoint("https://api.example.test") == "https://api.example.test/collect/bot"

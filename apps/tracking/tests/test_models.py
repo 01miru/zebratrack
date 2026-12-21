@@ -1,7 +1,7 @@
 import pytest
 from django.core.exceptions import ValidationError
 
-from apps.tracking.models import ProjectOrigin
+from apps.tracking.models import Project, ProjectOrigin
 
 pytestmark = pytest.mark.django_db
 
@@ -23,3 +23,15 @@ def test_project_str(project):
 
 def test_project_privacy_mode_defaults_to_consent(project):
     assert project.privacy_mode == "consent"
+
+
+def test_projects_get_distinct_ingest_keys(project, other_project):
+    assert len(project.ingest_key) >= 40
+    assert project.ingest_key != other_project.ingest_key
+
+
+def test_ingest_key_survives_save(project):
+    key = project.ingest_key
+    project.name = "Nowa nazwa"
+    project.save()
+    assert Project.objects.get(pk=project.pk).ingest_key == key
