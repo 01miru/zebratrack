@@ -3,17 +3,19 @@ import zipfile
 
 import pytest
 
+from apps.tracking.helpers import SCRIPT_STUB, php_string
 from apps.tracking.services import ProjectAccessError, WordPressPluginService
-from apps.tracking.services.wordpress_plugin import PLUGIN_DIR, php_string
+from apps.tracking.services.wordpress_plugin import PLUGIN_DIR
 
 pytestmark = pytest.mark.django_db
 
 ENDPOINT = "https://api.example.test/collect/bot"
+SCRIPT_URL = "https://api.example.test/script/1.js"
 
 
 @pytest.fixture
 def archive(project):
-    return WordPressPluginService.call(project.pk, ENDPOINT)
+    return WordPressPluginService.call(project.pk, ENDPOINT, SCRIPT_URL)
 
 
 @pytest.fixture
@@ -47,6 +49,13 @@ def test_config_contains_project_settings(files, project):
     assert f"'endpoint' => '{ENDPOINT}'" in config
     assert f"'project_id' => '{project.pk}'" in config
     assert f"'ingest_key' => '{project.ingest_key}'" in config
+    assert f"'script_url' => '{SCRIPT_URL}'" in config
+
+
+def test_plugin_stub_matches_backend_stub(files):
+    plugin = files["zebratrack-ai-bots/zebratrack-ai-bots.php"]
+    stub = SCRIPT_STUB.removeprefix("<script>").removesuffix("</script>")
+    assert stub in plugin
 
 
 @pytest.mark.parametrize(
@@ -59,4 +68,4 @@ def test_php_string_escapes(value, expected):
 
 def test_missing_project_raises():
     with pytest.raises(ProjectAccessError):
-        WordPressPluginService.call(999999, ENDPOINT)
+        WordPressPluginService.call(999999, ENDPOINT, SCRIPT_URL)

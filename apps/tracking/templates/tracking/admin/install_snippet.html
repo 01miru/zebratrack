@@ -17,16 +17,17 @@
     </div>
 </div>
 <div class="border border-base-200 rounded-default shadow-xs mt-6 p-4 dark:border-base-800">
-    <h2 class="font-semibold mb-2 text-important">Boty AI (wtyczka WordPress)</h2>
-    <p class="mb-3 text-sm">Boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…) nie uruchamiają JavaScriptu,
-        więc skrypt ich nie widzi. Na witrynie z WordPressem policzy je wtyczka, gotowa do pobrania z ustawieniami
-        tego projektu.</p>
+    <h2 class="font-semibold mb-2 text-important">Wtyczka WordPress (skrypt + boty AI)</h2>
+    <p class="mb-3 text-sm">Na witrynie z WordPressem wtyczka sama ładuje skrypt śledzący (nie wklejaj wtedy tagu
+        z góry ani w GTM). Dodatkowo liczy boty AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot…), które nie
+        uruchamiają JavaScriptu, więc skrypt ich nie widzi. Wtyczka jest gotowa do pobrania z ustawieniami tego
+        projektu.</p>
     <a id="zt-wordpress-plugin" href="{{ wordpress_plugin_url }}" download
        class="bg-primary-600 font-medium inline-block px-3 py-2 rounded-default text-sm text-white">Pobierz wtyczkę (ZIP)</a>
     <ol class="list-decimal mb-3 mt-3 pl-5 space-y-1 text-sm">
         <li>W WordPressie wejdź w <em>Wtyczki → Dodaj nową → Wyślij wtyczkę na serwer</em>, wybierz pobrany plik ZIP
             i kliknij <em>Zainstaluj</em>.</li>
-        <li>Kliknij <em>Włącz wtyczkę</em>. Nic więcej nie trzeba konfigurować: endpoint, ID projektu i klucz są
+        <li>Kliknij <em>Włącz wtyczkę</em>. Nic więcej nie trzeba konfigurować: endpoint, ID projektu, klucz i adres skryptu są
             już w pliku <code>config.php</code> wtyczki.</li>
         <li>Upewnij się, że adres witryny (np. <code>https://twojadomena.pl</code>) jest na liście dozwolonych Origin
             powyżej.</li>
@@ -41,5 +42,21 @@
         <dt class="font-medium">ID projektu</dt><dd><code>{{ original.pk }}</code></dd>
         <dt class="font-medium">Klucz serwerowy</dt><dd><code>{{ original.ingest_key }}</code></dd>
     </dl>
+</div>
+<div class="border border-base-200 rounded-default shadow-xs mt-6 p-4 dark:border-base-800">
+    <h2 class="font-semibold mb-2 text-important">Moduł PrestaShop 9 (skrypt + boty AI)</h2>
+    <p class="mb-3 text-sm">Na sklepie z PrestaShop moduł sam ładuje skrypt śledzący (nie wklejaj wtedy tagu z góry)
+        i liczy boty AI, które nie uruchamiają JavaScriptu. Moduł jest gotowy do pobrania z ustawieniami tego
+        projektu.</p>
+    <a id="zt-prestashop-module" href="{{ prestashop_module_url }}" download
+       class="bg-primary-600 font-medium inline-block px-3 py-2 rounded-default text-sm text-white">Pobierz moduł (ZIP)</a>
+    <ol class="list-decimal mb-3 mt-3 pl-5 space-y-1 text-sm">
+        <li>W panelu sklepu wejdź w <em>Moduły → Module Manager → Wgraj moduł</em> i wskaż pobrany plik ZIP.</li>
+        <li>Nic więcej nie trzeba konfigurować: endpoint, ID projektu, klucz i adres skryptu są w pliku
+            <code>config.php</code> modułu (można je nadpisać w <em>Konfiguruj</em>).</li>
+        <li>Upewnij się, że adres sklepu jest na liście dozwolonych Origin powyżej.</li>
+        <li>Jeśli przed sklepem działa cache stron (Cloudflare APO, Varnish…), wyklucz z niego User-Agenty botów AI.</li>
+    </ol>
+    <p class="text-sm text-base-500">ZIP zawiera klucz serwerowy (sekret): nie udostępniaj go publicznie.</p>
 </div>
 {% endif %}

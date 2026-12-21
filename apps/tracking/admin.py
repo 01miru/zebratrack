@@ -41,13 +41,19 @@ class ProjectAdmin(ModelAdmin):
     change_form_after_template = "tracking/admin/install_snippet.html"
 
     def get_urls(self):
-        """Dokłada adres pobierania wtyczki WordPress skonfigurowanej dla projektu."""
+        """Dokłada adresy pobierania wtyczki WordPress i modułu PrestaShop skonfigurowanych dla projektu."""
         plugin_view = views.WordPressPluginView.as_view(model_admin=self)
+        module_view = views.PrestaShopModuleView.as_view(model_admin=self)
         return [
             path(
                 "<path:object_id>/wordpress-plugin/",
                 self.admin_site.admin_view(plugin_view),
                 name="tracking_project_wordpress_plugin",
+            ),
+            path(
+                "<path:object_id>/prestashop-module/",
+                self.admin_site.admin_view(module_view),
+                name="tracking_project_prestashop_module",
             ),
             *super().get_urls(),
         ]
@@ -71,6 +77,7 @@ class ProjectAdmin(ModelAdmin):
                 "install_snippet": script_tag(script_url(base_url, int(object_id))),
                 "bot_endpoint": bot_endpoint(base_url),
                 "wordpress_plugin_url": reverse("admin:tracking_project_wordpress_plugin", args=[object_id]),
+                "prestashop_module_url": reverse("admin:tracking_project_prestashop_module", args=[object_id]),
                 "script_version": load_base_script().version,
                 "script_max_age_minutes": settings.ZEBRATRACK_SCRIPT_MAX_AGE // 60,
             }
@@ -86,7 +93,8 @@ class ProjectAdmin(ModelAdmin):
             return super().response_add(request, obj, post_url_continue)
         messages.success(
             request,
-            f"Projekt „{obj.name}” został dodany. Skopiuj tag skryptu albo pobierz wtyczkę WordPress poniżej.",
+            f"Projekt „{obj.name}” został dodany. Skopiuj tag skryptu albo pobierz wtyczkę WordPress "
+            "lub moduł PrestaShop poniżej.",
         )
         return HttpResponseRedirect(reverse("admin:tracking_project_change", args=[obj.pk]))
 
