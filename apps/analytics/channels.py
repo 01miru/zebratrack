@@ -1,7 +1,8 @@
 """Klasyfikacja kanałów ruchu na potrzeby raportów.
 
-Kolektor zapisuje `source_kind` (direct, referral, internal, ai, campaign, ad_signal). Raport rozbija
-`referral` na wyszukiwarki, media społecznościowe i pozostałe odesłania na podstawie hosta.
+Kolektor zapisuje `source_kind` (direct, referral, internal, ai, campaign, ad_signal, merchant). Raport
+rozbija `referral` na wyszukiwarki, media społecznościowe i pozostałe odesłania na podstawie hosta;
+`merchant` to bezpłatne wpisy produktów z Google Merchant Center (parametr `srsltid`).
 """
 
 import re
@@ -16,6 +17,7 @@ class Channel(models.TextChoices):
     AI = "ai", "Asystenci AI"
     SOCIAL = "social", "Social media"
     REFERRAL = "referral", "Odesłania"
+    MERCHANT = "merchant", "Bezpłatne wpisy Google"
     CAMPAIGN = "campaign", "Kampanie i reklamy"
     DIRECT = "direct", "Bezpośrednie"
     INTERNAL = "internal", "Wewnętrzne"
@@ -59,6 +61,7 @@ DIRECT_KINDS = {
     "ai": Channel.AI,
     "campaign": Channel.CAMPAIGN,
     "ad_signal": Channel.CAMPAIGN,
+    "merchant": Channel.MERCHANT,
     "direct": Channel.DIRECT,
     "internal": Channel.INTERNAL,
 }

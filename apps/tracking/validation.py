@@ -18,7 +18,13 @@ CAMPAIGN_KEYS = (
     "ttclid",
     "dclid",
     "twclid",
+    "srsltid",
 )
+# Identyfikatory kliknięć w płatne reklamy (sygnał reklamy niezależnie od UTM).
+AD_CLICK_KEYS = ("gclid", "fbclid", "msclkid", "ttclid", "dclid", "twclid")
+# Parametr automatycznego tagowania Google Merchant Center: bezpłatne wpisy produktów w Google
+# (Zakupy, wyniki wyszukiwania, Grafika). W płatnych reklamach towarzyszy mu gclid.
+MERCHANT_KEY = "srsltid"
 AI_DOMAINS = (
     "chatgpt.com",
     "chat.openai.com",
@@ -211,8 +217,10 @@ def classify_source(referrer, url):
     """Klasyfikuje źródło ruchu i zwraca (host, rodzaj źródła)."""
     host = urlsplit(referrer).hostname or ""
     params = dict(parse_qsl(urlsplit(url).query))
-    if any(params.get(k) for k in ("gclid", "fbclid", "msclkid", "ttclid", "dclid", "twclid")):
+    if any(params.get(k) for k in AD_CLICK_KEYS):
         return host, "ad_signal"
+    if params.get(MERCHANT_KEY):
+        return host, "merchant"
     if params.get("utm_source"):
         return host, "campaign"
     if not host:

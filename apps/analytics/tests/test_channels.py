@@ -48,6 +48,8 @@ def test_is_social(host, expected):
         ("ai", "gemini.google.com", Channel.AI),
         ("campaign", "www.google.pl", Channel.CAMPAIGN),
         ("ad_signal", "www.google.pl", Channel.CAMPAIGN),
+        ("merchant", "www.google.pl", Channel.MERCHANT),
+        ("merchant", "", Channel.MERCHANT),
         ("direct", "", Channel.DIRECT),
         ("internal", "sklep.pl", Channel.INTERNAL),
         ("dziwne", "", Channel.UNKNOWN),

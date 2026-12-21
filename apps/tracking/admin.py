@@ -166,7 +166,7 @@ class AdVisitAdmin(EventAdmin):
 
     list_display = ("received_at", "project", "utm_source", "utm_medium", "utm_campaign", "session_id")
     list_filter = (*EventAdmin.base_filters, ("utm_source", FieldTextFilter))
-    search_fields = ("utm_campaign", "utm_content", "utm_term", "session_id", "gclid", "fbclid", "url")
+    search_fields = ("utm_campaign", "utm_content", "utm_term", "session_id", "gclid", "fbclid", "srsltid", "url")
 
 
 class ItemInline(TabularInline):

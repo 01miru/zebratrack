@@ -25,6 +25,10 @@ PAGE = "https://shop.example.test/p"
         ("https://www.google.pl/", PAGE, ("www.google.pl", "referral")),
         ("https://www.google.pl/", PAGE + "?utm_source=x", ("www.google.pl", "campaign")),
         ("https://www.google.pl/", PAGE + "?gclid=1", ("www.google.pl", "ad_signal")),
+        ("https://www.google.pl/", PAGE + "?srsltid=AfmBOo1", ("www.google.pl", "merchant")),
+        ("", PAGE + "?srsltid=AfmBOo1", ("", "merchant")),
+        ("https://www.google.pl/", PAGE + "?srsltid=AfmBOo1&utm_source=x", ("www.google.pl", "merchant")),
+        ("https://www.google.pl/", PAGE + "?srsltid=AfmBOo1&gclid=1", ("www.google.pl", "ad_signal")),
     ],
 )
 def test_classify_source(referrer, url, expected):
@@ -51,6 +55,11 @@ def test_normalize_origin(value, expected):
 def test_normalize_origin_rejects(value):
     with pytest.raises(InputError):
         normalize_origin(value)
+
+
+def test_clean_url_keeps_merchant_param():
+    url, _ = clean_url("https://shop.example.test/p?srsltid=AfmBOo1&sid=secret")
+    assert url == "https://shop.example.test/p?srsltid=AfmBOo1"
 
 
 def test_clean_url_keeps_only_campaign_params():

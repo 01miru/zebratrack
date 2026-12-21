@@ -15,6 +15,7 @@ CHANNEL_COLORS = {
     Channel.AI: "var(--color-primary-500)",
     Channel.SOCIAL: "var(--color-blue-500)",
     Channel.REFERRAL: "var(--color-orange-500)",
+    Channel.MERCHANT: "var(--color-green-800)",
     Channel.CAMPAIGN: "var(--color-yellow-500)",
     Channel.DIRECT: "var(--color-base-400)",
     Channel.INTERNAL: "var(--color-base-600)",
