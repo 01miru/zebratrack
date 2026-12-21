@@ -69,25 +69,25 @@ def js_literal(value: str | int) -> str:
 class TrackerScriptService(BaseService[TrackerScript]):
     """Buduje zminifikowany skrypt z adresem API i konfiguracją aktywnego projektu."""
 
-    def __init__(self, project_id: int, api_base_url: str) -> None:
-        self.project_id = project_id
+    def __init__(self, lookup: dict[str, str | int], api_base_url: str) -> None:
+        """Przyjmuje kryterium wyboru projektu, np. ``{"public_key": ...}`` albo ``{"pk": ...}``."""
+        self.lookup = lookup
         self.api_base_url = api_base_url
 
     def execute(self) -> TrackerScript:
         """Zwraca skrypt projektu; zgłasza ProjectAccessError dla nieaktywnego lub brakującego projektu."""
-        privacy_mode = (
-            Project.objects.filter(pk=self.project_id, is_active=True).values_list("privacy_mode", flat=True).first()
-        )
-        if privacy_mode is None:
+        row = Project.objects.filter(**self.lookup, is_active=True).values_list("pk", "privacy_mode").first()
+        if row is None:
             raise ProjectAccessError("Projekt nie istnieje lub jest nieaktywny.")
+        project_id, privacy_mode = row
 
         base = load_base_script()
         content = (
             base.content.replace(API_BASE_URL_MARKER, js_literal(self.api_base_url))
-            .replace(PROJECT_ID_MARKER, js_literal(self.project_id))
+            .replace(PROJECT_ID_MARKER, js_literal(project_id))
             .replace(PRIVACY_MODE_MARKER, js_literal(privacy_mode))
         )
-        fingerprint = "|".join((base.version, self.api_base_url, str(self.project_id), privacy_mode))
+        fingerprint = "|".join((base.version, self.api_base_url, str(project_id), privacy_mode))
         return TrackerScript(
             content=f"/*! ZebraTrack {base.version} */\n{content}",
             version=base.version,

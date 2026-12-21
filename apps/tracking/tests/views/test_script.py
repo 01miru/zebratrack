@@ -10,7 +10,12 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def script_path(project):
-    return reverse("tracking:script", args=[project.pk])
+    return reverse("tracking:script", args=[project.public_key])
+
+
+@pytest.fixture
+def legacy_script_path(project):
+    return reverse("tracking:script_legacy", args=[project.pk])
 
 
 def test_serves_javascript_with_cache_headers(client, script_path, settings):
@@ -54,9 +59,22 @@ def test_api_url_falls_back_to_request_host(client, script_path, settings):
     assert b'apiBaseUrl:"https://collector.example.test"' in content
 
 
-def test_inactive_project_not_found(client, project, script_path):
+def test_inactive_project_not_found(client, project, script_path, legacy_script_path):
     Project.objects.filter(pk=project.pk).update(is_active=False)
     assert client.get(script_path).status_code == 404
+    assert client.get(legacy_script_path).status_code == 404
+
+
+def test_unknown_key_not_found(client, project):
+    assert client.get(reverse("tracking:script", args=["Xk3v9QpL2mTzR8wYb1Nc0A"])).status_code == 404
+
+
+def test_legacy_path_serves_same_script(client, script_path, legacy_script_path):
+    current = client.get(script_path)
+    legacy = client.get(legacy_script_path)
+    assert legacy.status_code == 200
+    assert legacy.content == current.content
+    assert legacy["ETag"] == current["ETag"]
 
 
 def test_post_not_allowed(client, script_path):

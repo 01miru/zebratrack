@@ -177,7 +177,7 @@ function zt_ai_bots_admin_init(): void
         'endpoint' => 'Endpoint (https://…/collect/bot)',
         'project_id' => 'ID projektu',
         'ingest_key' => 'Klucz serwerowy',
-        'script_url' => 'Adres skryptu JS (https://…/collect/zebratrack/<ID>.js)',
+        'script_url' => 'Adres skryptu JS (https://…/collect/zebratrack/<klucz>.js)',
     ];
     foreach ($fields as $name => $label) {
         add_settings_field($name, $label, 'zt_ai_bots_field', 'zt_ai_bots', 'zt_ai_bots_main', ['name' => $name]);

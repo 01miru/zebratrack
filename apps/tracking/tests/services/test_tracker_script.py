@@ -13,8 +13,12 @@ pytestmark = pytest.mark.django_db
 API = "https://api.example.test"
 
 
+def by_key(project):
+    return {"public_key": project.public_key}
+
+
 def test_injects_project_configuration(project):
-    content = TrackerScriptService.call(project.pk, API).content
+    content = TrackerScriptService.call(by_key(project), API).content
     assert f"apiBaseUrl:{json.dumps(API)}" in content
     assert f"projectId:{project.pk}" in content
     assert 'privacyMode:"consent"' in content
@@ -23,11 +27,11 @@ def test_injects_project_configuration(project):
 @pytest.mark.parametrize("mode", Project.PrivacyMode.values)
 def test_injects_privacy_mode(project, mode):
     Project.objects.filter(pk=project.pk).update(privacy_mode=mode)
-    assert f"privacyMode:{json.dumps(mode)}" in TrackerScriptService.call(project.pk, API).content
+    assert f"privacyMode:{json.dumps(mode)}" in TrackerScriptService.call(by_key(project), API).content
 
 
 def test_injects_ai_bot_pattern(project):
-    content = TrackerScriptService.call(project.pk, API).content
+    content = TrackerScriptService.call(by_key(project), API).content
     assert f"botPattern:{json.dumps(AI_BOT_PATTERN)}" in content
 
 
@@ -41,33 +45,36 @@ def test_bot_pattern_ignores_regular_browsers():
 
 
 def test_output_is_minified_without_markers(project):
-    content = TrackerScriptService.call(project.pk, API).content
+    content = TrackerScriptService.call(by_key(project), API).content
     assert len(content) < len(SCRIPT_PATH.read_text(encoding="utf-8"))
     assert not any(marker in content for marker in MARKERS)
 
 
 def test_banner_contains_version(project):
-    script = TrackerScriptService.call(project.pk, API)
+    script = TrackerScriptService.call(by_key(project), API)
     assert script.version == load_base_script().version
     assert script.content.startswith(f"/*! ZebraTrack {script.version} */\n")
 
 
 def test_etag_is_stable(project):
-    assert TrackerScriptService.call(project.pk, API).etag == TrackerScriptService.call(project.pk, API).etag
+    assert TrackerScriptService.call(by_key(project), API).etag == TrackerScriptService.call(by_key(project), API).etag
 
 
 def test_etag_changes_with_privacy_mode(project):
-    before = TrackerScriptService.call(project.pk, API).etag
+    before = TrackerScriptService.call(by_key(project), API).etag
     Project.objects.filter(pk=project.pk).update(privacy_mode=Project.PrivacyMode.STANDARD)
-    assert TrackerScriptService.call(project.pk, API).etag != before
+    assert TrackerScriptService.call(by_key(project), API).etag != before
 
 
 def test_etag_changes_with_api_url(project):
-    assert TrackerScriptService.call(project.pk, API).etag != TrackerScriptService.call(project.pk, API + ":8443").etag
+    assert (
+        TrackerScriptService.call(by_key(project), API).etag
+        != TrackerScriptService.call(by_key(project), API + ":8443").etag
+    )
 
 
 def test_escapes_closing_script_tag(project):
-    content = TrackerScriptService.call(project.pk, "https://x.test/</script>").content
+    content = TrackerScriptService.call(by_key(project), "https://x.test/</script>").content
     assert "</script>" not in content
     assert "<\\/script>" in content
 
@@ -75,12 +82,24 @@ def test_escapes_closing_script_tag(project):
 def test_inactive_project_rejected(project):
     Project.objects.filter(pk=project.pk).update(is_active=False)
     with pytest.raises(ProjectAccessError):
-        TrackerScriptService.call(project.pk, API)
+        TrackerScriptService.call(by_key(project), API)
 
 
-def test_missing_project_rejected():
+def test_lookup_by_pk_serves_same_project(project):
+    content = TrackerScriptService.call({"pk": project.pk}, API).content
+    assert f"projectId:{project.pk}" in content
+
+
+def test_etag_same_for_key_and_pk_lookup(project):
+    assert (
+        TrackerScriptService.call({"pk": project.pk}, API).etag == TrackerScriptService.call(by_key(project), API).etag
+    )
+
+
+@pytest.mark.parametrize("lookup", [{"pk": 999}, {"public_key": "brak-takiego-klucza-xyz"}])
+def test_missing_project_rejected(lookup):
     with pytest.raises(ProjectAccessError):
-        TrackerScriptService.call(999, API)
+        TrackerScriptService.call(lookup, API)
 
 
 def test_missing_marker_is_deployment_error(tmp_path, monkeypatch):
@@ -97,5 +116,5 @@ def test_missing_marker_is_deployment_error(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("command", ["consent", "purchase", "addtocart", "add_to_cart"])
 def test_drains_queued_api_calls(project, command):
-    content = TrackerScriptService.call(project.pk, API).content
+    content = TrackerScriptService.call(by_key(project), API).content
     assert f"{command}:'zebraTrack" in content

@@ -46,7 +46,9 @@ Każdy projekt ma własną listę dozwolonych witryn.
 ## 3. Podłącz skrypt
 
 Skrypt jest serwowany przez backend osobno dla każdego projektu:
-`/collect/zebratrack/<ID projektu>.js`. Backend wstawia w nim adres API,
+`/collect/zebratrack/<klucz publiczny>.js` (losowy klucz projektu zamiast
+kolejnego ID, żeby nie dało się wyliczyć adresów innych projektów; stary adres
+`/collect/zebratrack/<ID>.js` nadal działa). Backend wstawia w nim adres API,
 ID projektu i tryb prywatności ustawiony w panelu (pole *Tryb prywatności*),
 a całość minifikuje i kompresuje gzipem. Gotowy tag do skopiowania jest
 na stronie projektu w panelu admina (po dodaniu projektu panel od razu
@@ -54,7 +56,7 @@ na nią przechodzi), np.:
 
 ```html
 <script>window._ztq=window._ztq||[];["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});</script>
-<script async src="https://analytics.example.pl/collect/zebratrack/1.js"></script>
+<script async src="https://analytics.example.pl/collect/zebratrack/Xk3v9QpL2mTzR8wYb1Nc0A.js"></script>
 ```
 
 Pierwszy, krótki skrypt to stub API: dzięki niemu `zebraTrackConsent(...)`,
