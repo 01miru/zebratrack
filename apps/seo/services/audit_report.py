@@ -55,7 +55,7 @@ class SeoAuditReport:
     @property
     def severities(self) -> list[tuple[str, int]]:
         """Liczba problemów według priorytetu jako pary (etykieta, liczba), od najwyższego."""
-        return [(SeoIssue.Severity(severity).label, count) for severity, count in self.by_severity.items()]
+        return [(str(SeoIssue.Severity(severity).label), count) for severity, count in self.by_severity.items()]
 
     @property
     def issues(self) -> int:
@@ -116,9 +116,9 @@ class SeoAuditReportService(BaseService[SeoAuditReport]):
         result = [
             RuleSummary(
                 rule=rule,
-                label=SeoIssue.Rule(rule).label,
+                label=str(SeoIssue.Rule(rule).label),
                 severity=severity,
-                severity_label=SeoIssue.Severity(severity).label,
+                severity_label=str(SeoIssue.Severity(severity).label),
                 pages=pages,
             )
             for rule, severity, pages in rows

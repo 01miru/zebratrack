@@ -1,5 +1,7 @@
 """Problem SEO wykryty na stronie."""
 
+from collections.abc import Callable
+
 from django.db import models
 
 from .seo_page import SeoPage
@@ -45,6 +47,11 @@ class SeoIssue(models.Model):
     ignored = models.BooleanField("zignorowany", default=False)
     first_seen_at = models.DateTimeField("wykryty", auto_now_add=True)
     resolved_at = models.DateTimeField("rozwiązany", null=True, blank=True, db_index=True)
+
+    # Atrybuty tworzone przez Django w czasie działania (deklaracje dla pyright).
+    page_id: int
+    get_rule_display: Callable[[], str]
+    get_severity_display: Callable[[], str]
 
     class Meta:
         ordering = ["-first_seen_at"]

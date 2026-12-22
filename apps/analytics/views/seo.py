@@ -8,7 +8,7 @@ from ..helpers import dashboard_context
 from ..services import SeoReportService
 
 
-class SeoDashboardView(UnfoldSiteViewMixin, TemplateView):
+class SeoDashboardView(UnfoldSiteViewMixin, TemplateView):  # pyright: ignore[reportGeneralTypeIssues]  # rozbieżne stuby View w unfold i Django
     """Dashboard SEO wybranego projektu w panelu admina."""
 
     title = "Analiza SEO"

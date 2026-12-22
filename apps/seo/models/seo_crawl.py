@@ -1,5 +1,7 @@
 """Crawl witryny projektu: element kolejki komendy `crawl_seo`."""
 
+from collections.abc import Callable
+
 from django.db import models
 
 from apps.tracking.models import Project
@@ -59,6 +61,9 @@ class SeoCrawl(models.Model):
     created_at = models.DateTimeField("dodany", auto_now_add=True)
     started_at = models.DateTimeField("rozpoczęty", null=True, blank=True)
     finished_at = models.DateTimeField("zakończony", null=True, blank=True)
+
+    # Atrybuty tworzone przez Django w czasie działania (deklaracje dla pyright).
+    get_status_display: Callable[[], str]
 
     objects = SeoCrawlManager()
 

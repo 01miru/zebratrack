@@ -20,7 +20,7 @@ def html(title="Poradnik - jak dobrać buty do biegania w terenie", description=
     )
 
 
-def response(url, body="", *, status=200, content_type="text/html", location="", robots="", error=""):
+def response(url, body: str | bytes = "", *, status=200, content_type="text/html", location="", robots="", error=""):
     """Wynik pobrania adresu (jak z `crawler.fetch`)."""
     data = body.encode() if isinstance(body, str) else body
     return crawler.FetchResult(

@@ -46,7 +46,7 @@ class AiBotsService(BaseService[AiBots]):
             purposes[purpose] += 1
             pages[page_path(url)] += 1
             errors += status >= 400
-        labels = dict(BotVisit.Purpose.choices)
+        labels = {value: str(label) for value, label in BotVisit.Purpose.choices}
         return AiBots(
             total=sum(purposes.values()),
             errors=errors,

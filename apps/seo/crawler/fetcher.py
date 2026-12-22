@@ -97,7 +97,7 @@ def host_is_public(host: str) -> bool:
         infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
     except socket.gaierror, UnicodeError, ValueError:
         return False
-    addresses = {info[4][0] for info in infos}
+    addresses = {str(info[4][0]) for info in infos}
     return bool(addresses) and all(is_public_ip(address) for address in addresses)
 
 
@@ -116,7 +116,8 @@ class PublicOnlyConnectionMixin:
         sock = super()._new_conn()  # type: ignore[misc]
         if not settings.SEO_CRAWL_ALLOW_PRIVATE and not is_public_ip(sock.getpeername()[0]):
             sock.close()
-            raise PrivateAddressError(self, PRIVATE_ADDRESS_MESSAGE)
+            # Mixin jest łączony wyłącznie z klasami HTTPConnection.
+            raise PrivateAddressError(self, PRIVATE_ADDRESS_MESSAGE)  # pyright: ignore[reportArgumentType]
         return sock
 
 
@@ -131,13 +132,14 @@ class PublicHTTPSConnection(PublicOnlyConnectionMixin, HTTPSConnection):
 class PublicHTTPConnectionPool(HTTPConnectionPool):
     """Pula połączeń HTTP tylko z adresami publicznymi."""
 
-    ConnectionCls = PublicHTTPConnection
+    # Protokół w urllib3 nie pasuje nawet do własnych klas połączeń urllib3 (atrybuty Final i ClassVar).
+    ConnectionCls = PublicHTTPConnection  # pyright: ignore[reportAssignmentType]
 
 
 class PublicHTTPSConnectionPool(HTTPSConnectionPool):
     """Pula połączeń HTTPS tylko z adresami publicznymi."""
 
-    ConnectionCls = PublicHTTPSConnection
+    ConnectionCls = PublicHTTPSConnection  # pyright: ignore[reportAssignmentType]  # jak wyżej
 
 
 class PublicOnlyAdapter(HTTPAdapter):

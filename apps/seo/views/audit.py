@@ -10,7 +10,7 @@ from ..helpers import issues_url
 from ..services import SeoAuditReportService
 
 
-class SeoAuditView(UnfoldSiteViewMixin, TemplateView):
+class SeoAuditView(UnfoldSiteViewMixin, TemplateView):  # pyright: ignore[reportGeneralTypeIssues]  # rozbieżne stuby View w unfold i Django
     """Podsumowanie audytu SEO wybranego projektu: witryny ze stanem crawli, problemy według priorytetu i reguły."""
 
     title = "Audyt SEO"
@@ -27,5 +27,7 @@ class SeoAuditView(UnfoldSiteViewMixin, TemplateView):
             context["report"] = report
             context["issues_url"] = issues_url(project.pk)
             context["rules"] = [(summary, issues_url(project.pk, summary.rule)) for summary in report.rules]
-            context["can_crawl"] = self.request.user.has_perm("seo.add_seocrawl")
+            # Stuby bez wtyczki mypy nie znają modelu użytkownika projektu (`has_perm`).
+            user = self.request.user
+            context["can_crawl"] = user.has_perm("seo.add_seocrawl")  # pyright: ignore[reportAttributeAccessIssue]
         return context

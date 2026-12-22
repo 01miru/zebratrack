@@ -1,8 +1,15 @@
 """Konwersje."""
 
+from typing import TYPE_CHECKING
+
 from django.db import models
 
 from .identified_event import IdentifiedEvent
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
+    from .conversion_item import ConversionItem
 
 
 class Conversion(IdentifiedEvent):
@@ -30,6 +37,9 @@ class Conversion(IdentifiedEvent):
     amount = models.DecimalField(max_digits=18, decimal_places=4, null=True, blank=True)
     currency = models.CharField(max_length=3, blank=True)
     order_reference = models.CharField(max_length=200, blank=True, db_index=True)
+
+    # Relacja odwrotna tworzona przez Django (deklaracja dla pyright).
+    items: RelatedManager[ConversionItem]
 
     class Meta(IdentifiedEvent.Meta):
         indexes = [

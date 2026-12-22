@@ -368,6 +368,7 @@ audytu SEO korzysta z tabeli `SeoCrawl` jako kolejki i z crona).
 
 ```bash
 uv run pytest
+uv run pyright
 python manage.py makemigrations --check --dry-run
 python manage.py check
 ```
