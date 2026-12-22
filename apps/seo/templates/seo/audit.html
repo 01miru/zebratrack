@@ -1,0 +1,117 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not report %}
+        {% component "unfold/components/card.html" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć audyt.
+        {% endcomponent %}
+    {% elif not report.sites %}
+        {% component "unfold/components/card.html" %}
+            Projekt {{ report.project.name }} nie ma dozwolonych witryn. Dodaj Origin witryny na stronie projektu.
+        {% endcomponent %}
+    {% else %}
+        <div class="grid gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
+            {% component "unfold/components/card.html" with size="md" %}
+                <div class="flex flex-col gap-2">
+                    <span class="text-subtle">Strony</span>
+                    <span class="font-semibold text-2xl text-important tabular-nums">{{ report.pages }}</span>
+                </div>
+            {% endcomponent %}
+            {% for severity, count in report.severities %}
+                {% component "unfold/components/card.html" with size="md" %}
+                    <div class="flex flex-col gap-2">
+                        <span class="text-subtle">Problemy - priorytet {{ severity|lower }}</span>
+                        <span class="font-semibold text-2xl text-important tabular-nums">{{ count }}</span>
+                    </div>
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+
+        <div class="mb-6">
+            {% component "unfold/components/card.html" with title="Witryny" description="Crawler odczytuje mapę witryny (sitemap.xml) i sprawdza każdą stronę. Pierwszy audyt uruchamiasz ręcznie, kolejne wykonują się cyklicznie." %}
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-subtle">
+                            <th class="py-2 pr-4">Witryna</th>
+                            <th class="py-2 pr-4">Stron</th>
+                            <th class="py-2 pr-4">Ostatni audyt</th>
+                            <th class="py-2 pr-4">Stan</th>
+                            <th class="py-2"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for site in report.sites %}
+                            <tr class="border-t border-base-200 dark:border-base-700">
+                                <td class="py-2 pr-4">{{ site.origin }}</td>
+                                <td class="py-2 pr-4 tabular-nums">{{ site.pages }}</td>
+                                <td class="py-2 pr-4">
+                                    {% if site.last_finished %}{{ site.last_finished.finished_at|date:"j E Y, H:i" }}{% else %}brak{% endif %}
+                                </td>
+                                <td class="py-2 pr-4">
+                                    {% if site.latest %}
+                                        {{ site.latest.get_status_display }}
+                                        {% if site.latest.status == "running" %}({{ site.latest.pages_crawled }}/{{ site.latest.pages_found }} stron){% endif %}
+                                        {% if site.latest.error %}<span class="text-red-600 dark:text-red-500">· {{ site.latest.error }}</span>{% endif %}
+                                    {% endif %}
+                                </td>
+                                <td class="py-2 text-right">
+                                    {% if can_crawl and not site.pending %}
+                                        <form method="post" action="{% url 'seo_panel:crawl' %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="project" value="{{ report.project.pk }}">
+                                            <input type="hidden" name="origin" value="{{ site.origin }}">
+                                            {% component "unfold/components/button.html" with submit=1 %}Uruchom audyt{% endcomponent %}
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endcomponent %}
+        </div>
+
+        {% component "unfold/components/card.html" with title="Problemy" description="Otwarte, niezignorowane problemy stron obecnych w witrynie." %}
+            {% if rules %}
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-subtle">
+                            <th class="py-2 pr-4">Problem</th>
+                            <th class="py-2 pr-4">Priorytet</th>
+                            <th class="py-2 pr-4">Stron</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for summary, url in rules %}
+                            <tr class="border-t border-base-200 dark:border-base-700">
+                                <td class="py-2 pr-4">
+                                    <a href="{{ url }}" class="text-primary-600 dark:text-primary-500">{{ summary.label }}</a>
+                                </td>
+                                <td class="py-2 pr-4">{{ summary.severity_label }}</td>
+                                <td class="py-2 pr-4 tabular-nums">{{ summary.pages }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="mt-4"><a href="{{ issues_url }}" class="text-primary-600 dark:text-primary-500">Wszystkie problemy projektu →</a></p>
+            {% else %}
+                Nie wykryto problemów.
+            {% endif %}
+        {% endcomponent %}
+    {% endif %}
+{% endblock %}
