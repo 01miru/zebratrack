@@ -1,0 +1,6 @@
+{% load unfold %}
+{% if table.rows %}
+    {% component "unfold/components/table.html" with table=table card_included=1 %}{% endcomponent %}
+{% else %}
+    <p class="zt-ok"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Brak problemów</p>
+{% endif %}

@@ -29,12 +29,51 @@
         /* Nagłówki kart w jednym wierszu mają wspólną wysokość, także gdy podpis się zawija. */
         .zt-cards > * { display: grid; grid-row: span 2; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; }
         .zt-cards > * > :first-child { align-items: flex-start; }
+        /* Kolorowe akcenty: kafelki ikon, plakietki zmian, paski udziału. */
+        .zt-tone-primary { --zt-bg: var(--color-primary-100); --zt-fg: var(--color-primary-700); }
+        .zt-tone-green { --zt-bg: var(--color-green-100); --zt-fg: var(--color-green-700); }
+        .zt-tone-blue { --zt-bg: var(--color-blue-100); --zt-fg: var(--color-blue-700); }
+        .zt-tone-orange { --zt-bg: var(--color-orange-100); --zt-fg: var(--color-orange-700); }
+        .dark .zt-tone-primary { --zt-bg: color-mix(in srgb, var(--color-primary-500) 20%, transparent); --zt-fg: var(--color-primary-300); }
+        .dark .zt-tone-green { --zt-bg: color-mix(in srgb, var(--color-green-500) 20%, transparent); --zt-fg: var(--color-green-300); }
+        .dark .zt-tone-blue { --zt-bg: color-mix(in srgb, var(--color-blue-500) 20%, transparent); --zt-fg: var(--color-blue-300); }
+        .dark .zt-tone-orange { --zt-bg: color-mix(in srgb, var(--color-orange-500) 20%, transparent); --zt-fg: var(--color-orange-300); }
+        .zt-tile { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: var(--zt-bg); color: var(--zt-fg); }
+        .zt-tile-lg { width: 56px; height: 56px; border-radius: 9999px; }
+        .zt-tile-lg > .material-symbols-outlined { font-size: 28px; }
+        /* Kafelek `title_icon` z karty Unfolda: pastelowy zamiast pełnego koloru. */
+        .zt-page div.bg-primary-600:has(> .material-symbols-outlined) { flex-shrink: 0; align-self: flex-start; margin-top: 0; border-color: transparent; background: var(--color-primary-100); color: var(--color-primary-700); }
+        .dark .zt-page div.bg-primary-600:has(> .material-symbols-outlined) { background: color-mix(in srgb, var(--color-primary-500) 20%, transparent); color: var(--color-primary-300); }
+        .zt-hint { display: inline-flex; margin-left: auto; cursor: help; }
+        .zt-hint > .material-symbols-outlined { font-size: 16px; }
+        .zt-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 12px; font-weight: 500; background: color-mix(in srgb, currentColor 12%, transparent); }
+        .zt-badge > .material-symbols-outlined { font-size: 16px; }
+        .zt-section { display: flex; align-items: center; gap: 8px; margin: 32px 0 16px; padding-top: 24px; border-top: 1px solid var(--color-base-200); }
+        .dark .zt-section { border-color: var(--color-base-800); }
+        .zt-section > .material-symbols-outlined { font-size: 22px; color: var(--color-primary-600); }
+        .dark .zt-section > .material-symbols-outlined { color: var(--color-primary-400); }
+        .zt-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; padding: 16px 0; text-align: center; }
+        .zt-ok { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--color-green-700); }
+        .dark .zt-ok { color: var(--color-green-400); }
+        .zt-channel { display: inline-flex; align-items: center; gap: 8px; }
+        .zt-bar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+        .zt-bar-track { width: 56px; height: 6px; overflow: hidden; border-radius: 9999px; background: var(--color-base-100); }
+        .dark .zt-bar-track { background: var(--color-base-800); }
+        .zt-bar-fill { display: block; height: 100%; border-radius: 9999px; background: var(--color-primary-500); }
+        .zt-bar-value { min-width: 4ch; }
+        .zt-bots .zt-bar-track { width: 32px; }
+        /* W wąskich kartach (trzy kolumny lub telefon) liczba jest ważniejsza niż pasek. */
+        @media (max-width: 480px), (min-width: 1024px) and (max-width: 1279px) {
+            .zt-sources .zt-bar-track, .zt-bots .zt-bar-track { display: none; }
+        }
+        .zt-page .data-row:hover > td { background: color-mix(in srgb, var(--color-primary-500) 7%, transparent); }
     </style>
 {% endblock %}
 
 {% block breadcrumbs %}{% endblock %}
 
 {% block content %}
+    <div class="zt-page">
     <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
         {% for field in form %}
             <label class="flex items-center gap-2 w-full">
@@ -46,39 +85,34 @@
     </form>
 
     {% if not report %}
-        {% component "unfold/components/card.html" %}
+        {% component "analytics/includes/empty_state.html" with icon="folder_open" %}
             Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć analizę.
         {% endcomponent %}
     {% else %}
-        <p class="text-subtle mb-4">
-            {{ report.project.name }} · {{ period_label }} · zmiany względem poprzednich {{ report.period.days }} dni
+        <p class="flex items-center gap-2 text-subtle mb-4">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span>{{ report.project.name }} · {{ period_label }} · zmiany względem poprzednich {{ report.period.days }} dni</span>
         </p>
 
         <div class="grid gap-4 mb-6 md:grid-cols-2 zt-kpis">
             {% for kpi in kpis %}
-                {% component "unfold/components/card.html" with size="md" %}
-                    <div class="flex flex-col gap-2 h-full" {% if kpi.hint %}title="{{ kpi.hint }}"{% endif %}>
-                        <span class="text-subtle">{{ kpi.label }}{% if kpi.hint %} ⓘ{% endif %}</span>
-                        <span class="zt-kpi-value font-semibold text-2xl text-important tabular-nums">{{ kpi.value }}</span>
-                        <span class="text-xs {{ kpi.color }}">{{ kpi.delta }}</span>
-                    </div>
-                {% endcomponent %}
+                {% include "analytics/includes/kpi_card.html" %}
             {% endfor %}
         </div>
 
         {% if not report.summary.sessions %}
-            {% component "unfold/components/card.html" %}
+            {% component "analytics/includes/empty_state.html" with icon="visibility_off" %}
                 Brak odsłon w wybranym okresie. Sprawdź, czy skrypt trackera jest zainstalowany i ma zgodę na wysyłkę.
             {% endcomponent %}
         {% else %}
             <div class="grid gap-4 mb-6 zt-cards zt-charts">
-                {% component "unfold/components/card.html" with title="Sesje dziennie wg kanału" description="Liczba sesji każdego dnia w wybranym okresie." %}
+                {% component "unfold/components/card.html" with title_icon="show_chart" title="Sesje dziennie wg kanału" description="Liczba sesji każdego dnia w wybranym okresie." %}
                     <div class="zt-chart">
                         {% component "unfold/components/chart/line.html" with data=trend_chart class="h-full" %}{% endcomponent %}
                     </div>
                 {% endcomponent %}
 
-                {% component "unfold/components/card.html" with title="Udział kanałów" description="Skąd zaczynały się sesje." %}
+                {% component "unfold/components/card.html" with title_icon="donut_large" title="Udział kanałów" description="Skąd zaczynały się sesje." %}
                     <div class="zt-share-box">
                         <div class="zt-share">
                             <div class="zt-share-chart">
@@ -100,74 +134,75 @@
             </div>
 
             <div class="mb-6 zt-cell-wrap zt-cell-wide">
-                {% component "unfold/components/card.html" with title="Strony docelowe" description="Strony, od których zaczynały się sesje (adres bez parametrów UTM), top 25." %}
+                {% component "unfold/components/card.html" with title_icon="flight_land" title="Strony docelowe" description="Strony, od których zaczynały się sesje (adres bez parametrów UTM), top 25." %}
                     {% component "unfold/components/table.html" with table=landing_table card_included=1 striped=1 %}{% endcomponent %}
                 {% endcomponent %}
             </div>
 
             <div class="grid gap-4 mb-6 lg:grid-cols-3 zt-cards zt-cell-wrap zt-sources">
-                {% component "unfold/components/card.html" with title="Wyszukiwarki" description="Ruch organiczny wg wyszukiwarki." %}
+                {% component "unfold/components/card.html" with title_icon="search" title="Wyszukiwarki" description="Ruch organiczny wg wyszukiwarki." %}
                     {% component "unfold/components/table.html" with table=sources.search card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Asystenci AI" description="ChatGPT, Perplexity, Gemini i inne." %}
+                {% component "unfold/components/card.html" with title_icon="smart_toy" title="Asystenci AI" description="ChatGPT, Perplexity, Gemini i inne." %}
                     {% component "unfold/components/table.html" with table=sources.ai card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Domeny odsyłające" description="Odesłania i social media, top 15." %}
+                {% component "unfold/components/card.html" with title_icon="link" title="Domeny odsyłające" description="Odesłania i social media, top 15." %}
                     {% component "unfold/components/table.html" with table=sources.referrers card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
             </div>
 
             <div class="grid gap-4 mb-6 zt-cards zt-cell-wrap zt-conversions">
-                {% component "unfold/components/card.html" with title="Konwersje wg kanału wejścia" description="Konwersja przypisana do kanału, z którego zaczęła się sesja. „Nieznany” = sesja spoza okresu." %}
+                {% component "unfold/components/card.html" with title_icon="conversion_path" title="Konwersje wg kanału wejścia" description="Konwersja przypisana do kanału, z którego zaczęła się sesja. „Nieznany” = sesja spoza okresu." %}
                     {% component "unfold/components/table.html" with table=conversions.channels card_included=1 %}{% endcomponent %}
                     {% if conversions.mixed_currencies %}
                         <p class="text-xs text-subtle mt-6">Uwaga: przychód sumuje kwoty w różnych walutach.</p>
                     {% endif %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Konwersje wg typu" description="Wszystkie zdarzenia, razem z mikrokonwersjami." %}
+                {% component "unfold/components/card.html" with title_icon="category" title="Konwersje wg typu" description="Wszystkie zdarzenia, razem z mikrokonwersjami." %}
                     {% component "unfold/components/table.html" with table=conversions.kinds card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
             </div>
 
-            <h2 class="font-semibold text-important text-sm mb-4">
+            {% component "analytics/includes/section_heading.html" with icon="fact_check" %}
                 Audyt tytułów · {{ report.titles.pages }} stron z odsłonami
-            </h2>
+            {% endcomponent %}
             <div class="grid gap-4 mb-6 lg:grid-cols-2 zt-cards zt-cell-wrap zt-cell-wide">
-                {% component "unfold/components/card.html" with title="Strony bez tytułu" description="Strony z odsłonami, na których brakuje tytułu." %}
-                    {% component "unfold/components/table.html" with table=titles.missing card_included=1 %}{% endcomponent %}
+                {% component "unfold/components/card.html" with title_icon="title" title="Strony bez tytułu" description="Strony z odsłonami, na których brakuje tytułu." %}
+                    {% include "analytics/includes/title_audit_table.html" with table=titles.missing %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Zduplikowane tytuły" description="Ten sam tytuł na kilku stronach." %}
-                    {% component "unfold/components/table.html" with table=titles.duplicates card_included=1 %}{% endcomponent %}
+                {% component "unfold/components/card.html" with title_icon="content_copy" title="Zduplikowane tytuły" description="Ten sam tytuł na kilku stronach." %}
+                    {% include "analytics/includes/title_audit_table.html" with table=titles.duplicates %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Zmienne tytuły" description="Strona miała w okresie kilka różnych tytułów." %}
-                    {% component "unfold/components/table.html" with table=titles.inconsistent card_included=1 %}{% endcomponent %}
+                {% component "unfold/components/card.html" with title_icon="sync_alt" title="Zmienne tytuły" description="Strona miała w okresie kilka różnych tytułów." %}
+                    {% include "analytics/includes/title_audit_table.html" with table=titles.inconsistent %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Za długie tytuły" description="Powyżej 60 znaków — mogą być ucięte w wynikach wyszukiwania." %}
-                    {% component "unfold/components/table.html" with table=titles.too_long card_included=1 %}{% endcomponent %}
+                {% component "unfold/components/card.html" with title_icon="straighten" title="Za długie tytuły" description="Powyżej 60 znaków — mogą być ucięte w wynikach wyszukiwania." %}
+                    {% include "analytics/includes/title_audit_table.html" with table=titles.too_long %}
                 {% endcomponent %}
             </div>
         {% endif %}
 
-        <h2 class="font-semibold text-important text-sm mb-4 mt-6">
+        {% component "analytics/includes/section_heading.html" with icon="smart_toy" %}
             Boty AI · wizyty: {{ ai_bots.total }}{% if report.ai_bots.total %} · błędy 4xx/5xx: {{ ai_bots.error_rate }}{% endif %}
-        </h2>
+        {% endcomponent %}
         {% if report.ai_bots.total %}
             <div class="grid gap-4 mb-6 lg:grid-cols-3 zt-cards zt-cell-wrap zt-bots">
-                {% component "unfold/components/card.html" with title="Boty" description="Crawlery i agenci AI rozpoznani po User-Agent, top 15." %}
+                {% component "unfold/components/card.html" with title_icon="robot_2" title="Boty" description="Crawlery i agenci AI rozpoznani po User-Agent, top 15." %}
                     {% component "unfold/components/table.html" with table=ai_bots.bots card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Cel wizyty" description="Trening modeli, indeks wyszukiwarki AI albo pobranie na prośbę użytkownika czatu." %}
+                {% component "unfold/components/card.html" with title_icon="target" title="Cel wizyty" description="Trening modeli, indeks wyszukiwarki AI albo pobranie na prośbę użytkownika czatu." %}
                     {% component "unfold/components/table.html" with table=ai_bots.purposes card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
-                {% component "unfold/components/card.html" with title="Strony odwiedzane przez boty" description="Top 15." %}
+                {% component "unfold/components/card.html" with title_icon="description" title="Strony odwiedzane przez boty" description="Top 15." %}
                     {% component "unfold/components/table.html" with table=ai_bots.pages card_included=1 %}{% endcomponent %}
                 {% endcomponent %}
             </div>
         {% else %}
-            {% component "unfold/components/card.html" %}
+            {% component "analytics/includes/empty_state.html" with icon="smart_toy" %}
                 Brak wizyt botów AI w wybranym okresie. Boty nie uruchamiają JavaScriptu: liczy je wtyczka serwerowa
                 ZebraTrack AI Bots (instrukcja na stronie projektu w panelu).
             {% endcomponent %}
         {% endif %}
     {% endif %}
+    </div>
 {% endblock %}

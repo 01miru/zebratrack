@@ -2,7 +2,20 @@ import json
 
 import pytest
 
-from apps.analytics.helpers import KPIS, Kpi, delta, kpi_cards, number, percent, table
+from apps.analytics.channels import Channel
+from apps.analytics.helpers import (
+    KPIS,
+    Kpi,
+    bar_cell,
+    bar_rows,
+    channel_cell,
+    delta,
+    delta_icon,
+    kpi_cards,
+    number,
+    percent,
+    table,
+)
 from apps.analytics.services import TrafficSummary
 
 COUNT = Kpi("Sesje", "sessions")
@@ -44,12 +57,36 @@ def test_delta(kpi, current, previous, text, color):
     assert bool(result_color) is bool(color)
 
 
+@pytest.mark.parametrize(
+    ("current", "previous", "icon"),
+    [
+        (2, 1, "trending_up"),
+        (1, 2, "trending_down"),
+        (1, 1, "trending_flat"),
+        (5, 0, "trending_up"),
+        (None, 1, ""),
+        (1, None, ""),
+    ],
+)
+def test_delta_icon(current, previous, icon):
+    assert delta_icon(current, previous) == icon
+
+
 def test_kpi_cards():
     current = TrafficSummary(20, 10, 8, 5, 1, 4, 2, 2)
     previous = TrafficSummary(10, 5, 4, 1, 0, 1, 1, 1)
     cards = kpi_cards(current, previous)
     assert len(cards) == len(KPIS)
-    assert cards[0] == {"label": "Sesje", "value": "10", "delta": "+100,0%", "color": cards[0]["color"], "hint": ""}
+    assert cards[0] == {
+        "label": "Sesje",
+        "value": "10",
+        "delta": "+100,0%",
+        "delta_icon": "trending_up",
+        "color": cards[0]["color"],
+        "hint": "",
+        "icon": "bar_chart",
+        "tone": "primary",
+    }
     assert cards[4]["value"] == "50,0%"
 
 
@@ -58,3 +95,21 @@ def test_table_aligns_numeric_columns():
     assert data["headers"][0]["class"] == ""
     assert "text-right" in data["rows"][0][1]["class"]
     json.dumps(data)  # dane muszą dać się serializować
+
+
+@pytest.mark.parametrize(("value", "maximum", "width"), [(10, 10, 100), (1, 4, 25), (0, 0, 0)])
+def test_bar_cell_width(value, maximum, width):
+    assert f"width: {width}%" in bar_cell(value, maximum)
+
+
+def test_bar_rows_scale_to_largest_value():
+    rows = bar_rows([("a", 4), ("b", 2)])
+    assert [row[0] for row in rows] == ["a", "b"]
+    assert "width: 50%" in rows[1][1]
+    assert bar_rows([]) == []
+
+
+def test_channel_cell_uses_chart_color():
+    cell = channel_cell(Channel.ORGANIC)
+    assert "var(--color-green-500)" in cell
+    assert "Wyszukiwarki" in cell
