@@ -71,7 +71,7 @@ class IssueStatusFilter(admin.SimpleListFilter):
 class SeoIssueAdmin(ModelAdmin):
     """Lista problemów SEO z filtrami; jedyna zmiana to ignorowanie problemów (akcje)."""
 
-    list_display = ("page_link", "rule", "severity_badge", "details_text", "ignored", "first_seen_at")
+    list_display = ("page_link", "rule", "severity_badge", "details_text", "ignored_text", "first_seen_at")
     list_filter = (
         IssueStatusFilter,
         ("page__project", RelatedDropdownFilter),
@@ -114,6 +114,11 @@ class SeoIssueAdmin(ModelAdmin):
     def details_text(self, obj: SeoIssue) -> str:
         """Zwraca opis szczegółów problemu."""
         return describe_details(obj.details)
+
+    @display(description="Zignorowany", ordering="ignored")
+    def ignored_text(self, obj: SeoIssue) -> str:
+        """Zwraca „Tak” albo kreskę (domyślny czerwony „x” Unfolda przy „nie” wygląda jak błąd)."""
+        return "Tak" if obj.ignored else "–"
 
     @action(description="Ignoruj zaznaczone problemy", permissions=["change"])
     def ignore(self, request: HttpRequest, queryset: QuerySet[SeoIssue]) -> None:

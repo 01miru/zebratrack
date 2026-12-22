@@ -1,7 +1,9 @@
 import pytest
+from django.contrib import admin
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.seo.admin import SeoIssueAdmin
 from apps.seo.models import SeoIssue
 
 pytestmark = pytest.mark.django_db
@@ -43,6 +45,12 @@ def test_ignore_and_restore_actions(admin_client, issues):
     admin_client.post(ISSUES, {"action": "restore", "_selected_action": [issue.pk]})
     issue.refresh_from_db()
     assert issue.ignored is False
+
+
+@pytest.mark.parametrize(("ignored", "text"), [(True, "Tak"), (False, "–")])
+def test_ignored_column_text(ignored, text):
+    column = SeoIssueAdmin(SeoIssue, admin.site).ignored_text
+    assert column(SeoIssue(ignored=ignored)) == text
 
 
 def test_issues_cannot_be_added(admin_client):

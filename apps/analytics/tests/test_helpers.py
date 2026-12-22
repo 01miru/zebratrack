@@ -85,7 +85,6 @@ def test_kpi_cards():
         "color": cards[0]["color"],
         "hint": "",
         "icon": "bar_chart",
-        "tone": "primary",
     }
     assert cards[4]["value"] == "50,0%"
 
