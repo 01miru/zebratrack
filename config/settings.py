@@ -183,6 +183,48 @@ UNFOLD = {
     "SITE_HEADER": "ZebraTrack",
     "SITE_SUBHEADER": "Dane analityczne",
     "SITE_SYMBOL": "monitoring",
+    # Kolory: stonowany, stalowy granat zamiast domyślnego fioletu Unfolda.
+    "COLORS": {
+        "primary": {
+            "50": "oklch(97.5% .01 248)",
+            "100": "oklch(94.5% .022 248)",
+            "200": "oklch(88.5% .042 248)",
+            "300": "oklch(80.5% .07 248)",
+            "400": "oklch(71.5% .095 248)",
+            "500": "oklch(63.5% .105 248)",
+            "600": "oklch(49.5% .1 248)",
+            "700": "oklch(42.5% .085 248)",
+            "800": "oklch(36.5% .068 248)",
+            "900": "oklch(31.5% .052 248)",
+            "950": "oklch(24% .04 248)",
+        },
+        # Przygaszone tła i napisy plakietek; odcienie 500 (wykresy) zostają z Unfolda.
+        "red": {
+            "100": "oklch(95% .016 25)",
+            "300": "oklch(81% .055 25)",
+            "400": "oklch(74% .085 25)",
+            "600": "oklch(52% .125 25)",
+            "700": "oklch(46% .09 25)",
+        },
+        "orange": {
+            "100": "oklch(95.5% .02 62)",
+            "300": "oklch(82% .05 62)",
+            "400": "oklch(76% .07 62)",
+            "700": "oklch(47% .065 62)",
+        },
+        "green": {
+            "100": "oklch(95.5% .016 160)",
+            "300": "oklch(82% .045 160)",
+            "400": "oklch(75% .065 160)",
+            "700": "oklch(45% .055 160)",
+        },
+        "blue": {
+            "100": "oklch(95.5% .008 248)",
+            "300": "oklch(81% .03 248)",
+            "400": "oklch(74% .045 248)",
+            "700": "oklch(46% .04 248)",
+        },
+    },
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": False,
     "SIDEBAR": {

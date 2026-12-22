@@ -16,8 +16,8 @@ from .services import SeoReport, TrafficSummary
 
 CHANNEL_COLORS = {
     Channel.ORGANIC: "var(--color-green-500)",
-    Channel.AI: "var(--color-primary-500)",
-    Channel.SOCIAL: "var(--color-blue-500)",
+    Channel.AI: "var(--color-blue-500)",
+    Channel.SOCIAL: "#c2608f",
     Channel.REFERRAL: "var(--color-orange-500)",
     Channel.MERCHANT: "var(--color-green-800)",
     Channel.CAMPAIGN: "var(--color-yellow-500)",
@@ -43,7 +43,7 @@ def percent(value: float | None) -> str:
 class Kpi:
     """Definicja karty KPI: atrybut TrafficSummary, sposób formatowania, kierunek „lepiej” i wygląd.
 
-    `icon` to nazwa ikony Material Symbols (font z django-unfold), `tone` to końcówka klasy `zt-tone-*` w szablonie.
+    `icon` to nazwa ikony Material Symbols (font z django-unfold).
     """
 
     label: str
@@ -53,16 +53,15 @@ class Kpi:
     lower_is_better: bool = False
     hint: str = ""
     icon: str = "monitoring"
-    tone: str = "primary"
 
 
 KPIS = (
     Kpi("Sesje", "sessions", icon="bar_chart"),
     Kpi("Odsłony", "pageviews", icon="visibility"),
     Kpi("Odwiedzający", "visitors", hint="Tylko z trwałym identyfikatorem (tryb zgody / standard).", icon="group"),
-    Kpi("Sesje z wyszukiwarek", "organic_sessions", icon="search", tone="green"),
-    Kpi("Udział ruchu organicznego", "organic_share", is_rate=True, icon="pie_chart", tone="green"),
-    Kpi("Sesje z asystentów AI", "ai_sessions", icon="smart_toy", tone="blue"),
+    Kpi("Sesje z wyszukiwarek", "organic_sessions", icon="search"),
+    Kpi("Udział ruchu organicznego", "organic_share", is_rate=True, icon="pie_chart"),
+    Kpi("Sesje z asystentów AI", "ai_sessions", icon="smart_toy"),
     Kpi(
         "Współczynnik odrzuceń",
         "bounce_rate",
@@ -70,15 +69,13 @@ KPIS = (
         lower_is_better=True,
         hint="Sesje z jedną odsłoną.",
         icon="logout",
-        tone="orange",
     ),
-    Kpi("Odsłony na sesję", "pages_per_session", digits=2, icon="layers", tone="orange"),
+    Kpi("Odsłony na sesję", "pages_per_session", digits=2, icon="layers"),
     Kpi(
         "Konwersje",
         "conversions",
         hint="Bez mikrokonwersji (koszyk, kroki kasy i rezerwacji, formularz konta).",
         icon="shopping_cart",
-        tone="green",
     ),
     Kpi(
         "Współczynnik konwersji",
@@ -86,7 +83,6 @@ KPIS = (
         is_rate=True,
         hint="Sesje z konwersją / wszystkie sesje.",
         icon="percent",
-        tone="green",
     ),
 )
 
@@ -134,7 +130,6 @@ def kpi_cards(current: TrafficSummary, previous: TrafficSummary) -> list[dict[st
                 "color": color,
                 "hint": kpi.hint,
                 "icon": kpi.icon,
-                "tone": kpi.tone,
             }
         )
     return cards
