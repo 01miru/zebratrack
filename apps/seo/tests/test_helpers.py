@@ -11,6 +11,8 @@ from apps.seo.helpers import describe_details, file_lock, issues_url
         ({"length": 74, "max": 60}, "74 zn., maks. 60"),
         ({"missing": 2, "total": 5}, "bez alt: 2, obrazów: 5"),
         ({"status": 301, "location": "https://x.test/a"}, "HTTP 301, → https://x.test/a"),
+        ({"invalid": 1, "error": "Expecting value"}, "błędne bloki: 1, Expecting value"),
+        ({"fields": "name"}, "brakuje: name"),
         ({"unknown": 1}, "unknown: 1"),
     ],
 )

@@ -5,7 +5,7 @@ import pytest
 from apps.seo.models import SeoCrawl, SeoIssue, SeoPage
 from apps.seo.services import CrawlPagesService
 
-from ..conftest import ORIGIN, html, response
+from ..conftest import ORIGIN, WORDS, html, response
 
 pytestmark = pytest.mark.django_db
 LATER = float("inf")
@@ -50,6 +50,44 @@ def test_creates_issues_from_page_rules(site, crawl, pending):
     }
 
 
+def test_structured_data_is_saved_and_checked(site, crawl, pending):
+    page = pending("/a")
+    head = (
+        '<script type="application/ld+json">{"@type": "Product", "name": "But"}</script>'
+        '<script type="application/ld+json">{"@type": }</script>'
+    )
+    site.pages[page.url] = response(page.url, html(head=head))
+    CrawlPagesService.call(crawl, deadline=LATER)
+    page.refresh_from_db()
+    assert (page.jsonld_types, page.jsonld_invalid) == (["Product"], 1)
+    assert open_rules(page) == {SeoIssue.Rule.JSONLD_INVALID, SeoIssue.Rule.PRODUCT_INCOMPLETE}
+
+
+def test_unreadable_microdata_does_not_discard_page(site, crawl, pending):
+    page = pending("/a")
+    body = f"<h1>Buty</h1><p>{WORDS}</p>" + '<div itemscope itemprop="a">' * 500
+    site.pages[page.url] = response(page.url, html(head="", body=body))
+    CrawlPagesService.call(crawl, deadline=LATER)
+    page.refresh_from_db()
+    assert (page.status_code, page.fetch_error, page.h1_count, page.structured_incomplete) == (200, "", 1, True)
+    assert open_rules(page) == set()
+
+
+def test_truncated_page_has_no_false_structured_data_issues(site, crawl, pending):
+    page = pending("/a")
+    body = html(head="").removesuffix("</body></html>") + '<script type="application/ld+json">{"@type": "Pro'
+    site.pages[page.url] = response(page.url, body, truncated=True)
+    CrawlPagesService.call(crawl, deadline=LATER)
+    assert open_rules(page) == set()
+
+
+def test_page_without_structured_data(site, crawl, pending):
+    page = pending("/a")
+    site.pages[page.url] = response(page.url, html(head=""))
+    CrawlPagesService.call(crawl, deadline=LATER)
+    assert open_rules(page) == {SeoIssue.Rule.STRUCTURED_DATA_MISSING}
+
+
 @pytest.mark.parametrize(
     ("result", "rule"),
     [
@@ -60,13 +98,19 @@ def test_creates_issues_from_page_rules(site, crawl, pending):
 )
 def test_non_content_responses_reset_content_fields(site, crawl, project, result, rule):
     page = SeoPage.objects.create(
-        project=project, origin=ORIGIN, url=ORIGIN + "/a", last_crawl=crawl, title="Stary tytuł", h1_count=1
+        project=project,
+        origin=ORIGIN,
+        url=ORIGIN + "/a",
+        last_crawl=crawl,
+        title="Stary tytuł",
+        h1_count=1,
+        jsonld_types=["Product"],
     )
     site.pages[page.url] = response(page.url, "<title>Błąd</title>", **result)
     CrawlPagesService.call(crawl, deadline=LATER)
     page.refresh_from_db()
     assert open_rules(page) == {rule}
-    assert (page.title, page.h1_count) == ("", 0)
+    assert (page.title, page.h1_count, page.jsonld_types) == ("", 0, [])
 
 
 def test_saves_redirect_target_as_absolute_url(site, crawl, pending):

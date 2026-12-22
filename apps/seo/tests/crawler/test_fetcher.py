@@ -73,7 +73,14 @@ def test_returns_error_status_with_body(server):
 
 
 def test_limits_body_size(server):
-    assert len(fetch(server + "/big", max_bytes=100).body) == 100
+    result = fetch(server + "/big", max_bytes=100)
+    assert (len(result.body), result.truncated) == (100, True)
+
+
+@pytest.mark.parametrize("max_bytes", [5000, 5001])
+def test_body_within_limit_is_not_truncated(server, max_bytes):
+    result = fetch(server + "/big", max_bytes=max_bytes)
+    assert (len(result.body), result.truncated) == (5000, False)
 
 
 def test_sends_crawler_user_agent(server):

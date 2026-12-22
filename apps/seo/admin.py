@@ -140,6 +140,7 @@ class SeoPageAdmin(ReadOnlyAdmin):
         "meta_length",
         "h1_count",
         "word_count",
+        "structured_types",
         "open_issues",
         "is_removed",
     )
@@ -169,6 +170,11 @@ class SeoPageAdmin(ReadOnlyAdmin):
     def meta_length(self, obj: SeoPage) -> int:
         """Zwraca długość meta description."""
         return len(obj.meta_description)
+
+    @display(description="Dane strukturalne")
+    def structured_types(self, obj: SeoPage) -> str:
+        """Zwraca unikalne typy z JSON-LD i mikrodanych."""
+        return ", ".join(dict.fromkeys([*obj.jsonld_types, *obj.microdata_types]))
 
     @display(description="Problemy", ordering="open_issue_count")
     def open_issues(self, obj: SeoPage) -> int:

@@ -21,6 +21,8 @@ DETAIL_LABELS = {
     "words": "słów: {}",
     "count": "stron: {}",
     "h1": "H1: {}",
+    "invalid": "błędne bloki: {}",
+    "fields": "brakuje: {}",
 }
 
 
