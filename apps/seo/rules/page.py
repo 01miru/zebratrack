@@ -184,3 +184,40 @@ class UrlTooLong(PageRule):
         """Zwraca długość ścieżki i próg."""
         length = len(urlsplit(page.url).path)
         return {"length": length, "max": thresholds.URL_PATH_MAX} if length > thresholds.URL_PATH_MAX else None
+
+
+class StructuredDataMissing(PageRule):
+    """Strona bez danych strukturalnych (JSON-LD ani mikrodanych); błędny JSON-LD zgłasza `JsonLdInvalid`.
+
+    Pomija strony, których danych nie udało się odczytać w całości, bo mogą je mieć w niesprawdzonej części.
+    """
+
+    rule = Rule.STRUCTURED_DATA_MISSING
+    severity = Severity.LOW
+
+    def details(self, page: SeoPage) -> dict[str, Any] | None:
+        """Zwraca pusty słownik dla strony bez danych strukturalnych."""
+        found = page.jsonld_types or page.microdata_types or page.jsonld_invalid
+        return None if found or page.structured_incomplete else {}
+
+
+class JsonLdInvalid(PageRule):
+    """Blok JSON-LD z błędem składni - wyszukiwarka pomija go w całości."""
+
+    rule = Rule.JSONLD_INVALID
+    severity = Severity.MEDIUM
+
+    def details(self, page: SeoPage) -> dict[str, Any] | None:
+        """Zwraca liczbę błędnych bloków i opis pierwszego błędu."""
+        return {"invalid": page.jsonld_invalid, "error": page.jsonld_error} if page.jsonld_invalid else None
+
+
+class ProductIncomplete(PageRule):
+    """Produkt w JSON-LD bez pól wymaganych do wyników rozszerzonych Google."""
+
+    rule = Rule.PRODUCT_INCOMPLETE
+    severity = Severity.MEDIUM
+
+    def details(self, page: SeoPage) -> dict[str, Any] | None:
+        """Zwraca listę brakujących pól."""
+        return {"fields": ", ".join(page.product_missing)} if page.product_missing else None

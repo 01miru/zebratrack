@@ -10,11 +10,14 @@ from apps.seo.rules.page import (
     H1Multiple,
     HttpError,
     ImagesMissingAlt,
+    JsonLdInvalid,
     MetaMissing,
     MetaTooLong,
     MetaTooShort,
     Noindex,
+    ProductIncomplete,
     Redirect,
+    StructuredDataMissing,
     ThinContent,
     TitleMissing,
     TitleTooLong,
@@ -36,6 +39,7 @@ def page(**fields):
         "meta_description": "y" * 120,
         "h1_count": 1,
         "word_count": 800,
+        "jsonld_types": ["WebPage"],
     }
     return SeoPage(**{**defaults, **fields})
 
@@ -73,6 +77,13 @@ def test_every_rule_code_has_exactly_one_rule():
         (ImagesMissingAlt(), {"images_total": 5, "images_missing_alt": 2}, {"missing": 2, "total": 5}),
         (ThinContent(), {"word_count": 149}, {"words": 149, "min": 150}),
         (UrlTooLong(), {"url": "https://sklep.example.test/" + "a" * 115}, {"length": 116, "max": 115}),
+        (StructuredDataMissing(), {"jsonld_types": []}, {}),
+        (
+            JsonLdInvalid(),
+            {"jsonld_invalid": 2, "jsonld_error": "Expecting value"},
+            {"invalid": 2, "error": "Expecting value"},
+        ),
+        (ProductIncomplete(), {"product_missing": ["name", "offers"]}, {"fields": "name, offers"}),
     ],
 )
 def test_rule_finds_problem(rule, fields, details):
@@ -97,6 +108,8 @@ def test_rule_finds_problem(rule, fields, details):
         (CanonicalOther(), {"canonical": ""}),
         (ThinContent(), {"word_count": 150}),
         (UrlTooLong(), {"url": "https://sklep.example.test/" + "a" * 114}),
+        (StructuredDataMissing(), {"jsonld_types": [], "microdata_types": ["Product"]}),
+        (StructuredDataMissing(), {"jsonld_types": [], "jsonld_invalid": 1}),
     ],
 )
 def test_rule_accepts_boundary_values(rule, fields):

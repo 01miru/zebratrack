@@ -59,3 +59,9 @@ def test_page_list_shows_open_issue_count(admin_client, issues):
     response = admin_client.get(reverse("admin:seo_seopage_changelist"))
     counts = {page.url.rsplit("-", 1)[1]: page.open_issue_count for page in response.context["cl"].result_list}
     assert counts == {"1": 1, "2": 1}
+
+
+def test_page_list_shows_structured_data_types(admin_client, make_page):
+    make_page(1, jsonld_types=["Product", "Offer"], microdata_types=["Product", "BreadcrumbList"])
+    response = admin_client.get(reverse("admin:seo_seopage_changelist"))
+    assert "Product, Offer, BreadcrumbList" in response.content.decode()

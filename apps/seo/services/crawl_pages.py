@@ -21,6 +21,7 @@ PAGE_RULE_CODES = frozenset(rule.rule for rule in PAGE_RULES)
 HTML_TYPES = frozenset({"text/html", "application/xhtml+xml"})
 # Pola odczytywane z HTML; strona bez treści (błąd, przekierowanie) dostaje ich wartości domyślne.
 CONTENT_FIELDS = tuple(crawler.PageData.__dataclass_fields__)
+STRUCTURED_FIELDS = tuple(crawler.StructuredData.__dataclass_fields__)
 PROCESSING_ERROR = "Błąd przetwarzania strony."
 
 
@@ -83,9 +84,13 @@ class CrawlPagesService(BaseService[bool]):
         page.fetch_error = result.error[:200]
         page.redirect_to = urljoin(page.url, result.location)[:2048] if result.location else ""
         page.is_html = result.content_type in HTML_TYPES
-        data = crawler.parse_page(result.text, page.url) if page.has_content else crawler.PageData()
+        html = result.text if page.has_content else ""
+        data = crawler.parse_page(html, page.url)
+        structured = crawler.parse_structured_data(html, truncated=page.has_content and result.truncated)
         for field in CONTENT_FIELDS:
             setattr(page, field, getattr(data, field))
+        for field in STRUCTURED_FIELDS:
+            setattr(page, field, getattr(structured, field))
         page.noindex = data.noindex or (page.has_content and crawler.robots_noindex(result.robots))
 
     def check(self, page: SeoPage) -> list[Finding]:

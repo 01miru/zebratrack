@@ -9,11 +9,14 @@ from .page import (
     H1Multiple,
     HttpError,
     ImagesMissingAlt,
+    JsonLdInvalid,
     MetaMissing,
     MetaTooLong,
     MetaTooShort,
     Noindex,
+    ProductIncomplete,
     Redirect,
+    StructuredDataMissing,
     ThinContent,
     TitleMissing,
     TitleTooLong,
@@ -38,6 +41,9 @@ PAGE_RULES: tuple[PageRule, ...] = (
     ImagesMissingAlt(),
     ThinContent(),
     UrlTooLong(),
+    StructuredDataMissing(),
+    JsonLdInvalid(),
+    ProductIncomplete(),
 )
 SITE_RULES: tuple[DuplicateRule, ...] = (TitleDuplicate(), MetaDuplicate())
 

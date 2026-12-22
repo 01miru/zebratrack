@@ -34,6 +34,9 @@ class SeoIssue(models.Model):
         IMAGES_MISSING_ALT = "images_missing_alt", "Obrazy bez tekstu alternatywnego"
         THIN_CONTENT = "thin_content", "Mało treści"
         URL_TOO_LONG = "url_too_long", "Za długi adres"
+        STRUCTURED_DATA_MISSING = "structured_data_missing", "Brak danych strukturalnych"
+        JSONLD_INVALID = "jsonld_invalid", "Niepoprawny JSON-LD"
+        PRODUCT_INCOMPLETE = "product_incomplete", "Niepełne dane produktu (JSON-LD)"
 
     class Severity(models.TextChoices):
         HIGH = "high", "Wysoki"

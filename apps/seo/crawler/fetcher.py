@@ -44,6 +44,7 @@ class FetchResult:
         location: Nagłówek Location (przekierowania).
         robots: Nagłówek X-Robots-Tag.
         error: Opis błędu połączenia (dla `status` 0).
+        truncated: Czy treść była dłuższa niż `max_bytes` i została przycięta.
     """
 
     url: str
@@ -54,6 +55,7 @@ class FetchResult:
     location: str = ""
     robots: str = ""
     error: str = ""
+    truncated: bool = False
 
     @property
     def text(self) -> str:
@@ -174,7 +176,7 @@ def fetch(url: str, *, max_bytes: int = MAX_BYTES) -> FetchResult:
         return FetchResult(url, 0, error=PRIVATE_ADDRESS_MESSAGE)
     try:
         with SESSION.get(url, headers=HEADERS, timeout=TIMEOUT, allow_redirects=False, stream=True) as response:
-            body = read_limited(response, max_bytes)
+            body, truncated = read_limited(response, max_bytes)
     except requests.RequestException as exc:
         return FetchResult(url, 0, error=describe_error(exc))
     content_type = response.headers.get("Content-Type", "")
@@ -187,18 +189,19 @@ def fetch(url: str, *, max_bytes: int = MAX_BYTES) -> FetchResult:
         body=body,
         location=response.headers.get("Location", ""),
         robots=response.headers.get("X-Robots-Tag", ""),
+        truncated=truncated,
     )
 
 
-def read_limited(response: requests.Response, max_bytes: int) -> bytes:
-    """Czyta treść odpowiedzi (rozpakowaną z gzip/deflate) do `max_bytes` bajtów i przerywa pobieranie reszty."""
+def read_limited(response: requests.Response, max_bytes: int) -> tuple[bytes, bool]:
+    """Czyta najwyżej `max_bytes` bajtów treści (rozpakowanej z gzip/deflate); zwraca ją i czy została przycięta."""
     chunks, size = [], 0
     for chunk in response.iter_content(CHUNK_SIZE):
         chunks.append(chunk)
         size += len(chunk)
-        if size >= max_bytes:
+        if size > max_bytes:
             break
-    return b"".join(chunks)[:max_bytes]
+    return b"".join(chunks)[:max_bytes], size > max_bytes
 
 
 def describe_error(exc: requests.RequestException) -> str:

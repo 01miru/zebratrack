@@ -191,7 +191,7 @@ curl -i http://127.0.0.1:8000/collect/booksy \
 | ConversionItem (tracking_conversionitem) | pozycje konwersji, ID i wariant, nazwa, cena jednostkowa, ilość, URL produktu |
 | BooksyTrace (tracking_booksytrace) | wymiary, etapy, stan rezerwacji |
 | SeoCrawl (seo_seocrawl) | kolejka i historia crawli audytu SEO (witryna, stan, postęp, błąd) |
-| SeoPage (seo_seopage) | adres z mapy witryny i dane z HTML: kod HTTP, tytuł, opis, H1, canonical, noindex, słowa, obrazy |
+| SeoPage (seo_seopage) | adres z mapy witryny i dane z HTML: kod HTTP, tytuł, opis, H1, canonical, noindex, słowa, obrazy, typy danych strukturalnych |
 | SeoIssue (seo_seoissue) | problemy SEO stron: reguła, priorytet, szczegóły, ignorowanie, data rozwiązania |
 
 Wszystkie rekordy zdarzeń mają czas odebrania przez serwer i klucz
@@ -259,8 +259,8 @@ Reguły (apps/seo/rules/, progi w thresholds.py):
 | Priorytet | Problemy |
 |---|---|
 | wysoki | błąd pobrania, błąd HTTP 4xx/5xx, noindex strony z mapy witryny, brak tytułu, brak meta description, powielony tytuł |
-| średni | przekierowanie adresu z mapy, tytuł ponad 60 znaków, meta description ponad 160 znaków, powielony meta description, brak H1, canonical wskazujący inny adres, obrazy bez alt |
-| niski | tytuł poniżej 30 znaków, meta description poniżej 70 znaków, kilka H1, mniej niż 150 słów treści, ścieżka adresu ponad 115 znaków |
+| średni | przekierowanie adresu z mapy, tytuł ponad 60 znaków, meta description ponad 160 znaków, powielony meta description, brak H1, canonical wskazujący inny adres, obrazy bez alt, niepoprawny JSON-LD, niepełne dane produktu w JSON-LD |
+| niski | tytuł poniżej 30 znaków, meta description poniżej 70 znaków, kilka H1, mniej niż 150 słów treści, ścieżka adresu ponad 115 znaków, brak danych strukturalnych |
 
 Reguły treści działają tylko na stronach HTML pobranych z kodem 200.
 Liczba słów pomija skrypty, style, nagłówek, menu i stopkę strony.
@@ -268,6 +268,17 @@ Duplikaty są liczone w obrębie języka strony (atrybut `lang`) na koniec
 crawla. Strony, których nie ma już w mapie witryny, są oznaczane jako
 usunięte, a ich problemy jako rozwiązane. Problem, który zniknął przy
 kolejnym crawlu, dostaje datę rozwiązania i zostaje w historii.
+
+Audyt odczytuje dane strukturalne JSON-LD i mikrodane (te biblioteką extruct),
+a wykryte typy (np. Product, Article) widać na liście stron. Produkt
+w JSON-LD jest niepełny, gdy nie ma `name` albo żadnego z pól `offers`,
+`review`, `aggregateRating`; sprawdzane są produkty z najwyższego poziomu
+i z `@graph`, bez zagnieżdżonych, a pola produktów o tym samym `@id` są
+łączone. W mikrodanych sprawdzane są tylko typy. JSON-LD jest czytany ściśle:
+zbędny przecinek albo komentarz to „Niepoprawny JSON-LD”. Gdy strona ma ponad
+3 MB albo mikrodanych nie da się odczytać, brak danych nie jest zgłaszany.
+Audyt nie widzi RDFa ani danych dodawanych JavaScriptem (np. przez Google
+Tag Manager), więc takie strony dostaną problem „Brak danych strukturalnych”.
 
 Lista „Problemy SEO” (/admin/seo/seoissue/) ma filtry statusu (domyślnie
 otwarte), projektu, reguły i priorytetu oraz akcje „Ignoruj” i „Przywróć”

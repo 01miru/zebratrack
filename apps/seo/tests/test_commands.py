@@ -1,7 +1,8 @@
 import io
+import sys
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 
 from apps.seo.helpers import file_lock
 from apps.seo.models import SeoCrawl
@@ -51,6 +52,16 @@ def test_skips_when_already_running(lock_file, site, project):
     SeoCrawl.objects.create(project=project, origin=ORIGIN)
     with file_lock(lock_file):
         assert "już działa" in run()
+    assert SeoCrawl.objects.get().status == SeoCrawl.Status.QUEUED
+    assert site.requested == []
+
+
+@pytest.mark.parametrize("module", ["extruct", "lxml.html"])
+def test_missing_parser_library_stops_before_crawling(lock_file, site, project, monkeypatch, module):
+    SeoCrawl.objects.create(project=project, origin=ORIGIN)
+    monkeypatch.setitem(sys.modules, module, None)
+    with pytest.raises(CommandError, match=r"requirements\.txt"):
+        run()
     assert SeoCrawl.objects.get().status == SeoCrawl.Status.QUEUED
     assert site.requested == []
 

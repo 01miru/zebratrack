@@ -8,11 +8,12 @@ from apps.tracking.models import Project, ProjectOrigin
 
 ORIGIN = "https://sklep.example.test"
 OTHER_ORIGIN = "https://blog.example.test"
+JSONLD = '<script type="application/ld+json">{"@type": "WebPage", "name": "Buty"}</script>'
 WORDS = " ".join(["słowo"] * 200)
 
 
-def html(title="Poradnik - jak dobrać buty do biegania w terenie", description="d" * 120, body=None, head=""):
-    """Dokument HTML bez problemów SEO (tytuł, opis, jeden H1, dość treści), nadpisywalny argumentami."""
+def html(title="Poradnik - jak dobrać buty do biegania w terenie", description="d" * 120, body=None, head=JSONLD):
+    """Dokument HTML bez problemów SEO (tytuł, opis, jeden H1, dość treści, JSON-LD), nadpisywalny argumentami."""
     body = f"<h1>Buty do biegania</h1><p>{WORDS}</p>" if body is None else body
     return (
         f'<html lang="pl"><head><title>{title}</title>'
@@ -20,7 +21,17 @@ def html(title="Poradnik - jak dobrać buty do biegania w terenie", description=
     )
 
 
-def response(url, body: str | bytes = "", *, status=200, content_type="text/html", location="", robots="", error=""):
+def response(
+    url,
+    body: str | bytes = "",
+    *,
+    status=200,
+    content_type="text/html",
+    location="",
+    robots="",
+    error="",
+    truncated=False,
+):
     """Wynik pobrania adresu (jak z `crawler.fetch`)."""
     data = body.encode() if isinstance(body, str) else body
     return crawler.FetchResult(
@@ -31,6 +42,7 @@ def response(url, body: str | bytes = "", *, status=200, content_type="text/html
         location=location,
         robots=robots,
         error=error,
+        truncated=truncated,
     )
 
 
@@ -89,6 +101,7 @@ def make_page(project):
             "meta_description": f"Opis strony {number} " + "x" * 100,
             "h1_count": 1,
             "word_count": 800,
+            "jsonld_types": ["WebPage"],
         }
         return SeoPage.objects.create(**{**defaults, **fields})
 

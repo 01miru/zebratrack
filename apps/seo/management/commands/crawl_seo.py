@@ -1,8 +1,9 @@
 import time
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
+from ...crawler import load_parsers
 from ...helpers import file_lock
 from ...models import SeoCrawl
 from ...services import NextCrawlService, RunCrawlService, ScheduleCrawlsService
@@ -31,6 +32,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         """Zakłada blokadę, planuje cykliczne crawle i przetwarza kolejkę do upływu limitu."""
+        try:
+            load_parsers()
+        except ImportError as exc:
+            raise CommandError(f"Brak pakietów crawla ({exc}). Zainstaluj zależności z requirements.txt.") from exc
         with file_lock(settings.SEO_CRAWL_LOCK_FILE) as acquired:
             if not acquired:
                 self.stdout.write("crawl_seo już działa - pomijam to uruchomienie.")
