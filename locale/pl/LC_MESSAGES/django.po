@@ -1,0 +1,213 @@
+# Polskie tłumaczenia napisów django-unfold (biblioteka nie ma własnego katalogu "pl").
+# Po zmianie skompiluj i dodaj do repozytorium także plik .mo:
+#   uv run django-admin compilemessages --ignore .venv
+msgid ""
+msgstr ""
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+
+msgid "Select record"
+msgstr "Zaznacz rekord"
+
+msgid "Invalid filter has been entered."
+msgstr "Podano nieprawidłowy filtr."
+
+msgid "Dataset not found. No action performed."
+msgstr "Nie znaleziono zestawu danych. Nie wykonano żadnej akcji."
+
+msgid "Select value"
+msgstr "Wybierz wartość"
+
+msgid "You can not create nested object without parent"
+msgstr "Nie można utworzyć obiektu zagnieżdżonego bez obiektu nadrzędnego"
+
+msgid "Value"
+msgstr "Wartość"
+
+msgid "From"
+msgstr "Od"
+
+msgid "To"
+msgstr "Do"
+
+msgid "Date from"
+msgstr "Data od"
+
+msgid "Date to"
+msgstr "Data do"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Not enough data."
+msgstr "Za mało danych."
+
+msgid "Select action to run"
+msgstr "Wybierz akcję"
+
+msgid "Run the selected action"
+msgstr "Wykonaj wybraną akcję"
+
+msgid "Click here to select the objects across all pages"
+msgstr "Kliknij, aby zaznaczyć obiekty na wszystkich stronach"
+
+msgid "Models in the %(name)s application"
+msgstr "Modele w aplikacji %(name)s"
+
+msgid "Welcome back to"
+msgstr "Witaj ponownie w"
+
+msgid "Welcome"
+msgstr "Witaj"
+
+msgid "Type to search"
+msgstr "Wpisz, aby wyszukać"
+
+msgid "You have been successfully logged out from the administration"
+msgstr "Wylogowano z panelu administracyjnego"
+
+msgid "No data"
+msgstr "Brak danych"
+
+msgid "All applications"
+msgstr "Wszystkie aplikacje"
+
+msgid "True"
+msgstr "Tak"
+
+msgid "False"
+msgstr "Nie"
+
+msgid "Apply Filters"
+msgstr "Zastosuj filtry"
+
+msgid "Filters"
+msgstr "Filtry"
+
+msgid "Navigate"
+msgstr "Nawigacja"
+
+msgid "Select"
+msgstr "Wybierz"
+
+msgid "Recent searches"
+msgstr "Ostatnie wyszukiwania"
+
+msgid "Nothing matched your search"
+msgstr "Brak wyników wyszukiwania"
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "Submit"
+msgstr "Zatwierdź"
+
+msgid "Record picture"
+msgstr "Zdjęcie rekordu"
+
+msgid "This item will be deleted."
+msgstr "Ten element zostanie usunięty."
+
+msgid "Click to cancel"
+msgstr "Kliknij, aby anulować"
+
+msgid "No results found"
+msgstr "Brak wyników"
+
+msgid "This page yielded into no results."
+msgstr "Na tej stronie nie ma żadnych wyników."
+
+msgid "Reset filters"
+msgstr "Wyczyść filtry"
+
+msgid "Image preview"
+msgstr "Podgląd obrazu"
+
+msgid "Click to download"
+msgstr "Kliknij, aby pobrać"
+
+msgid "Go back"
+msgstr "Wróć"
+
+msgid "Previous"
+msgstr "Poprzednia"
+
+msgid "Next"
+msgstr "Następna"
+
+msgid "Search apps and models..."
+msgstr "Szukaj w panelu…"
+
+msgid "Available shortcuts"
+msgstr "Dostępne skróty"
+
+msgid "Global shortcuts"
+msgstr "Skróty ogólne"
+
+msgid "Open command tool"
+msgstr "Otwórz wyszukiwarkę poleceń"
+
+msgid "Open shortcuts list"
+msgstr "Otwórz listę skrótów"
+
+msgid "Toggle sidebar"
+msgstr "Pokaż lub ukryj menu boczne"
+
+msgid "Toggle dark/light mode"
+msgstr "Przełącz tryb ciemny/jasny"
+
+msgid "Changelist shortcuts"
+msgstr "Skróty na listach"
+
+msgid "Toggle filter"
+msgstr "Pokaż lub ukryj filtry"
+
+msgid "Create new record"
+msgstr "Utwórz nowy rekord"
+
+msgid "Command tool shortcuts"
+msgstr "Skróty wyszukiwarki poleceń"
+
+msgid "Open selection"
+msgstr "Otwórz zaznaczone"
+
+msgid "Open selection in new tab"
+msgstr "Otwórz zaznaczone w nowej karcie"
+
+msgid "General"
+msgstr "Ogólne"
+
+msgid "Light"
+msgstr "Jasny"
+
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "System"
+msgstr "Systemowy"
+
+msgid "Return to site"
+msgstr "Wróć do witryny"
+
+msgid "Choose file to upload"
+msgstr "Wybierz plik do przesłania"
+
+msgid "Toggle password visibility"
+msgstr "Pokaż lub ukryj hasło"
+
+msgid "Select currency"
+msgstr "Wybierz walutę"
+
+msgid "Raw passwords are not stored, so there is no way to see this user’s password, but you can change the password using <a href=\"{}\" class=\"text-primary-600 dark:text-primary-500\">this form</a>."
+msgstr "Hasła nie są przechowywane w jawnej postaci, więc nie można zobaczyć hasła tego użytkownika, ale można je zmienić w <a href=\"{}\" class=\"text-primary-600 dark:text-primary-500\">tym formularzu</a>."
+
+#, python-format
+msgid "\n            Found <span class=\"font-medium text-important\">%(counter)s</span> result in %(time)s seconds\n        "
+msgid_plural "\n            Found <span class=\"font-medium text-important\">%(counter)s</span> results in %(time)s seconds\n        "
+msgstr[0] "\n            <span class=\"font-medium text-important\">%(counter)s</span> wynik w %(time)s s\n        "
+msgstr[1] "\n            <span class=\"font-medium text-important\">%(counter)s</span> wyniki w %(time)s s\n        "
+msgstr[2] "\n            <span class=\"font-medium text-important\">%(counter)s</span> wyników w %(time)s s\n        "
+msgstr[3] "\n            <span class=\"font-medium text-important\">%(counter)s</span> wyniku w %(time)s s\n        "

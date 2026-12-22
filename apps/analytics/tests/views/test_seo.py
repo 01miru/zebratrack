@@ -72,3 +72,11 @@ def test_ai_bots_section_rendered(admin_client, project, make_bot_visit):
 
 def test_ai_bots_empty_hint(admin_client, project):
     assert "Brak wizyt botów AI" in admin_client.get(URL).content.decode()
+
+
+def test_unfold_labels_are_polish(admin_client, project, make_pageview):
+    make_pageview("s1", "/x")
+    content = admin_client.get(URL).content.decode()
+    assert "Brak danych" in content
+    assert "Wszystkie aplikacje" in content
+    assert "No data" not in content
