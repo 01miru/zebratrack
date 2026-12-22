@@ -67,3 +67,10 @@ def test_renders_sites_and_rules_with_links(admin_client, project, other_project
 def test_selects_first_project_by_default(admin_client, project, other_project):
     response = admin_client.get(URL, {"project": "abc"})
     assert response.context["report"].project == other_project
+
+
+def test_no_issues_message_depends_on_finished_crawl(admin_client, project):
+    params = {"project": project.pk}
+    assert "Nie wykryto problemów" not in admin_client.get(URL, params).content.decode()
+    SeoCrawl.objects.create(project=project, origin=ORIGIN, status="finished", finished_at=timezone.now())
+    assert "Nie wykryto problemów" in admin_client.get(URL, params).content.decode()

@@ -6,7 +6,7 @@ from django.views.generic import TemplateView
 from unfold.views import UnfoldSiteViewMixin
 
 from ..forms import ProjectFilterForm
-from ..helpers import issues_url
+from ..helpers import issues_url, rule_rows, site_rows, summary_cards
 from ..services import SeoAuditReportService
 
 
@@ -26,7 +26,9 @@ class SeoAuditView(UnfoldSiteViewMixin, TemplateView):  # pyright: ignore[report
             report = SeoAuditReportService.call(project)
             context["report"] = report
             context["issues_url"] = issues_url(project.pk)
-            context["rules"] = [(summary, issues_url(project.pk, summary.rule)) for summary in report.rules]
+            context["cards"] = summary_cards(report)
+            context["sites"] = site_rows(report)
+            context["rules"] = rule_rows(report)
             # Stuby bez wtyczki mypy nie znają modelu użytkownika projektu (`has_perm`).
             user = self.request.user
             context["can_crawl"] = user.has_perm("seo.add_seocrawl")  # pyright: ignore[reportAttributeAccessIssue]

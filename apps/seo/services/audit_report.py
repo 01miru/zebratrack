@@ -53,6 +53,11 @@ class SeoAuditReport:
         return sum(site.pages for site in self.sites)
 
     @property
+    def audited(self) -> bool:
+        """Czy choć jedna witryna ma zakończony crawl (bez niego brak problemów nic nie znaczy)."""
+        return any(site.last_finished is not None for site in self.sites)
+
+    @property
     def severities(self) -> list[tuple[str, int]]:
         """Liczba problemów według priorytetu jako pary (etykieta, liczba), od najwyższego."""
         return [(str(SeoIssue.Severity(severity).label), count) for severity, count in self.by_severity.items()]
