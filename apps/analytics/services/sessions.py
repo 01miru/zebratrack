@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 from urllib.parse import urlsplit
 
 from django.db.models import Count, Exists, F, OuterRef, QuerySet, Subquery, Window
@@ -79,7 +80,7 @@ class SessionEntriesService(BaseService[Sessions]):
         )
         return Subquery(counts)
 
-    def first_pageviews(self) -> QuerySet[PageView]:
+    def first_pageviews(self) -> QuerySet[PageView, dict[str, Any]]:
         """Identyfikatory pierwszych w okresie odsłon każdej sesji."""
         first = Window(
             RowNumber(),

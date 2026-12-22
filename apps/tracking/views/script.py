@@ -33,4 +33,4 @@ class TrackerScriptView(View):
         result["Cache-Control"] = f"public, max-age={settings.ZEBRATRACK_SCRIPT_MAX_AGE}"
         result["X-ZebraTrack-Version"] = script.version
         result["Cross-Origin-Resource-Policy"] = "cross-origin"
-        return get_conditional_response(request, etag=result["ETag"], response=result)
+        return get_conditional_response(request, etag=result["ETag"], response=result) or result

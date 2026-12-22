@@ -10,7 +10,7 @@ from .helpers import describe_details
 from .models import SeoCrawl, SeoIssue, SeoPage
 from .services import IgnoreIssuesService
 
-SEVERITY_LABELS = {
+SEVERITY_LABELS: dict[str, str] = {
     SeoIssue.Severity.HIGH: "danger",
     SeoIssue.Severity.MEDIUM: "warning",
     SeoIssue.Severity.LOW: "info",
@@ -50,10 +50,11 @@ class IssueStatusFilter(admin.SimpleListFilter):
 
     def choices(self, changelist):
         """Zwraca opcje bez domyślnej pozycji „Wszystkie” Django (jej rolę pełni ALL)."""
+        parameter = str(self.parameter_name)
         for lookup, title in self.lookup_choices:
             yield {
                 "selected": self.value() == lookup,
-                "query_string": changelist.get_query_string({self.parameter_name: lookup}),
+                "query_string": changelist.get_query_string({parameter: lookup}),
                 "display": title,
             }
 

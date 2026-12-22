@@ -53,7 +53,7 @@ def load_base_script() -> BaseScript:
         RuntimeError: Gdy w szablonie brakuje znacznika konfiguracji.
     """
     source = SCRIPT_PATH.read_text(encoding="utf-8")
-    minified = rjsmin.jsmin(source)
+    minified = str(rjsmin.jsmin(source))
     missing = [marker for marker in MARKERS if minified.count(marker) != 1]
     if missing:
         raise RuntimeError(f"Szablon {SCRIPT_PATH.name} nie zawiera znaczników: {', '.join(missing)}.")

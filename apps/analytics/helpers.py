@@ -2,6 +2,8 @@
 
 import json
 from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
 
 from django.utils.formats import date_format
 
@@ -23,7 +25,7 @@ CHANNEL_COLORS = {
 }
 
 
-def number(value: float | None, digits: int = 0) -> str:
+def number(value: float | Decimal | None, digits: int = 0) -> str:
     """Formatuje liczbę po polsku (spacja tysięcy, przecinek dziesiętny); None → „–”."""
     if value is None:
         return "–"
@@ -127,7 +129,7 @@ def legend(report: SeoReport) -> list[dict[str, str]]:
     total = sum(count for _, count in report.sources.channels)
     return [
         {
-            "label": channel.label,
+            "label": str(channel.label),
             "color": CHANNEL_COLORS[channel],
             "value": number(count),
             "share": percent(count / total if total else None),
@@ -172,7 +174,7 @@ def source_tables(report: SeoReport) -> dict[str, dict]:
         "ai": table(["Asystent AI", "Sesje"], [[host, number(n)] for host, n in sources.ai_assistants]),
         "referrers": table(
             ["Domena", "Kanał", "Sesje"],
-            [[host, channel.label, number(n)] for host, channel, n in sources.referrers],
+            [[host, str(channel.label), number(n)] for host, channel, n in sources.referrers],
             numeric_from=2,
         ),
     }
@@ -199,12 +201,12 @@ def title_tables(report: SeoReport) -> dict[str, dict]:
     }
 
 
-def conversion_tables(report: SeoReport) -> dict[str, dict]:
+def conversion_tables(report: SeoReport) -> dict[str, Any]:
     """Tabele konwersji wg kanału i typu."""
     conversions = report.conversions
     currency = ", ".join(sorted(conversions.currencies))
     channel_rows = [
-        [row.channel.label, number(row.goals), number(row.micro), number(row.purchases), number(row.revenue, 2)]
+        [str(row.channel.label), number(row.goals), number(row.micro), number(row.purchases), number(row.revenue, 2)]
         for row in sorted(conversions.by_channel.values(), key=lambda row: (-row.goals, -row.micro))
     ]
     labels = dict(Conversion.Kind.choices)

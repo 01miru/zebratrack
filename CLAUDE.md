@@ -15,7 +15,8 @@
 
 - Każda aplikacja z logiką biznesową ma pakiet `services/`, **jeden serwis na plik** (np. `services/pageview.py` →
   `PageViewService`), eksportowany w `services/__init__.py` (import + `__all__`).
-- Każdy serwis dziedziczy po `BaseService[T]` (`services/base.py`): dane wejściowe w `__init__`, logika w `execute()`,
+- Każdy serwis dziedziczy po `BaseService[T]` (`apps/tracking/services/base.py`, import
+  `from apps.tracking.services import BaseService`): dane wejściowe w `__init__`, logika w `execute()`,
   wywołanie przez `Serwis.call(...)`.
 - Serwisy nie znają HTTP (nie przyjmują `HttpRequest`, nie zwracają `HttpResponse`); błędy zgłaszają wyjątkami
   (`services/exceptions.py` lub `InputError`), które widok mapuje na statusy.
@@ -50,11 +51,28 @@
   klienta HTTP.
 - Uruchomienie: `uv run pytest` (konfiguracja w `[tool.pytest.ini_options]` w `pyproject.toml`).
 
+## Typowanie
+
+- Kod przechodzi `uv run pyright` bez błędów (tryb `basic`, konfiguracja w `[tool.pyright]` w `pyproject.toml`).
+- Atrybuty tworzone przez Django (`<fk>_id`, `get_<pole>_display`, relacje odwrotne) deklaruj w modelu samą adnotacją,
+  np. `origins: RelatedManager[ProjectOrigin]`, z importami potrzebnymi tylko typom pod `if TYPE_CHECKING:`.
+- Błędy wyciszaj tylko punktowo, z nazwą reguły i powodem: `# pyright: ignore[reportXxx]  # dlaczego`.
+
+## Zakres pracy i weryfikacja
+
+- Rób to, o co proszę. Inne zauważone problemy wypisz na końcu, ale ich nie ruszaj.
+- W trakcie pracy uruchamiaj testy zmienianego modułu, a pełną kontrolę (niżej) raz, na końcu. Nie powtarzaj
+  przechodzących testów i nie rób benchmarków bez prośby.
+- Przy migracjach, zabezpieczeniach crawlera (SSRF) i błędach trudnych do odtworzenia sprawdzaj tyle, ile trzeba.
+- Na końcu napisz, czego nie udało się sprawdzić.
+- `deploy.sh` wysyła pliki prosto na serwer produkcyjny: uruchamiaj go tylko na wyraźną prośbę.
+
 ## Kontrola przed zakończeniem pracy
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run pyright
 uv run pytest
 ```
 

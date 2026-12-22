@@ -13,6 +13,9 @@ class ProjectOrigin(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="origins")
     origin = models.CharField(max_length=255, db_index=True, help_text="np. https://sklep.example.pl (bez ścieżki)")
 
+    # Kolumna klucza obcego tworzona przez Django (deklaracja dla pyright).
+    project_id: int
+
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["project", "origin"], name="zt_unique_origin"),

@@ -1,8 +1,14 @@
 """Projekt analityczny."""
 
 import secrets
+from typing import TYPE_CHECKING
 
 from django.db import models
+
+if TYPE_CHECKING:
+    from django.db.models.fields.related_descriptors import RelatedManager
+
+    from .project_origin import ProjectOrigin
 
 
 def generate_ingest_key() -> str:
@@ -49,6 +55,9 @@ class Project(models.Model):
         help_text="Identyfikuje projekt w adresie zebratrack.js. Nie jest sekretem (widać go w kodzie strony).",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Relacja odwrotna tworzona przez Django (deklaracja dla pyright).
+    origins: RelatedManager[ProjectOrigin]
 
     class Meta:
         ordering = ["name"]

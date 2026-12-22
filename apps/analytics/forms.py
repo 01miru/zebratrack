@@ -27,5 +27,7 @@ class ReportFilterForm(forms.Form):
         """Zwraca wybrany projekt i okres; niepoprawne lub brakujące wartości zastępuje domyślnymi."""
         self.is_valid()
         data = getattr(self, "cleaned_data", {})
-        project = data.get("project") or self.fields["project"].queryset.first()
+        # Stuby typują `fields` jako ogólne `Field`, bez `queryset` pola ModelChoiceField.
+        projects = self.fields["project"].queryset  # pyright: ignore[reportAttributeAccessIssue]
+        project = data.get("project") or projects.first()
         return project, data.get("period") or DEFAULT_PERIOD
