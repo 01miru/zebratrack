@@ -1,11 +1,13 @@
 """Zamiana raportu SEO na dane dla szablonu (karty KPI, wykresy Chart.js, tabele Unfold)."""
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
 from django.utils.formats import date_format
+from django.utils.html import format_html
 
 from apps.tracking.models import Conversion
 
@@ -39,7 +41,10 @@ def percent(value: float | None) -> str:
 
 @dataclass(frozen=True)
 class Kpi:
-    """Definicja karty KPI: atrybut TrafficSummary, sposób formatowania i kierunek „lepiej”."""
+    """Definicja karty KPI: atrybut TrafficSummary, sposób formatowania, kierunek „lepiej” i wygląd.
+
+    `icon` to nazwa ikony Material Symbols (font z django-unfold), `tone` to końcówka klasy `zt-tone-*` w szablonie.
+    """
 
     label: str
     attr: str
@@ -47,19 +52,42 @@ class Kpi:
     digits: int = 0
     lower_is_better: bool = False
     hint: str = ""
+    icon: str = "monitoring"
+    tone: str = "primary"
 
 
 KPIS = (
-    Kpi("Sesje", "sessions"),
-    Kpi("Odsłony", "pageviews"),
-    Kpi("Odwiedzający", "visitors", hint="Tylko z trwałym identyfikatorem (tryb zgody / standard)."),
-    Kpi("Sesje z wyszukiwarek", "organic_sessions"),
-    Kpi("Udział ruchu organicznego", "organic_share", is_rate=True),
-    Kpi("Sesje z asystentów AI", "ai_sessions"),
-    Kpi("Współczynnik odrzuceń", "bounce_rate", is_rate=True, lower_is_better=True, hint="Sesje z jedną odsłoną."),
-    Kpi("Odsłony na sesję", "pages_per_session", digits=2),
-    Kpi("Konwersje", "conversions", hint="Bez mikrokonwersji (koszyk, kroki kasy i rezerwacji, formularz konta)."),
-    Kpi("Współczynnik konwersji", "conversion_rate", is_rate=True, hint="Sesje z konwersją / wszystkie sesje."),
+    Kpi("Sesje", "sessions", icon="bar_chart"),
+    Kpi("Odsłony", "pageviews", icon="visibility"),
+    Kpi("Odwiedzający", "visitors", hint="Tylko z trwałym identyfikatorem (tryb zgody / standard).", icon="group"),
+    Kpi("Sesje z wyszukiwarek", "organic_sessions", icon="search", tone="green"),
+    Kpi("Udział ruchu organicznego", "organic_share", is_rate=True, icon="pie_chart", tone="green"),
+    Kpi("Sesje z asystentów AI", "ai_sessions", icon="smart_toy", tone="blue"),
+    Kpi(
+        "Współczynnik odrzuceń",
+        "bounce_rate",
+        is_rate=True,
+        lower_is_better=True,
+        hint="Sesje z jedną odsłoną.",
+        icon="logout",
+        tone="orange",
+    ),
+    Kpi("Odsłony na sesję", "pages_per_session", digits=2, icon="layers", tone="orange"),
+    Kpi(
+        "Konwersje",
+        "conversions",
+        hint="Bez mikrokonwersji (koszyk, kroki kasy i rezerwacji, formularz konta).",
+        icon="shopping_cart",
+        tone="green",
+    ),
+    Kpi(
+        "Współczynnik konwersji",
+        "conversion_rate",
+        is_rate=True,
+        hint="Sesje z konwersją / wszystkie sesje.",
+        icon="percent",
+        tone="green",
+    ),
 )
 
 
@@ -81,6 +109,15 @@ def delta(kpi: Kpi, current: float | None, previous: float | None) -> tuple[str,
     return ("+" if change > 0 else "") + text, color
 
 
+def delta_icon(current: float | None, previous: float | None) -> str:
+    """Zwraca ikonę kierunku zmiany (niezależnie od tego, czy zmiana jest korzystna) lub pusty napis bez danych."""
+    if current is None or previous is None:
+        return ""
+    if current == previous:
+        return "trending_flat"
+    return "trending_up" if current > previous else "trending_down"
+
+
 def kpi_cards(current: TrafficSummary, previous: TrafficSummary) -> list[dict[str, str]]:
     """Buduje karty KPI z porównaniem do poprzedniego okresu."""
     cards = []
@@ -88,7 +125,18 @@ def kpi_cards(current: TrafficSummary, previous: TrafficSummary) -> list[dict[st
         value, before = getattr(current, kpi.attr), getattr(previous, kpi.attr)
         change, color = delta(kpi, value, before)
         formatted = percent(value) if kpi.is_rate else number(value, kpi.digits)
-        cards.append({"label": kpi.label, "value": formatted, "delta": change, "color": color, "hint": kpi.hint})
+        cards.append(
+            {
+                "label": kpi.label,
+                "value": formatted,
+                "delta": change,
+                "delta_icon": delta_icon(value, before),
+                "color": color,
+                "hint": kpi.hint,
+                "icon": kpi.icon,
+                "tone": kpi.tone,
+            }
+        )
     return cards
 
 
@@ -148,6 +196,34 @@ def table(headers: list[str], rows: list[list[str]], numeric_from: int = 1) -> d
     return {"headers": cells(headers), "rows": [cells(row) for row in rows]}
 
 
+def bar_cell(value: int, maximum: int) -> str:
+    """Komórka z liczbą i paskiem o szerokości względem największej wartości w tabeli."""
+    width = round(value / maximum * 100) if maximum else 0
+    return format_html(
+        '<span class="zt-bar"><span class="zt-bar-track" aria-hidden="true">'
+        '<span class="zt-bar-fill" style="width: {}%"></span></span>'
+        '<span class="zt-bar-value">{}</span></span>',
+        width,
+        number(value),
+    )
+
+
+def bar_rows(rows: Iterable[tuple[Any, ...]]) -> list[list[str]]:
+    """Wiersze tabeli, w których ostatnia kolumna (liczba) dostaje pasek udziału."""
+    items = list(rows)
+    maximum = max((row[-1] for row in items), default=0)
+    return [[*row[:-1], bar_cell(row[-1], maximum)] for row in items]
+
+
+def channel_cell(channel: Channel) -> str:
+    """Komórka z nazwą kanału i kropką w kolorze z wykresu."""
+    return format_html(
+        '<span class="zt-channel"><span class="zt-dot" style="background: {}"></span>{}</span>',
+        CHANNEL_COLORS[channel],
+        channel.label,
+    )
+
+
 def landing_table(report: SeoReport) -> dict:
     """Tabela stron docelowych."""
     rows = [
@@ -170,11 +246,11 @@ def source_tables(report: SeoReport) -> dict[str, dict]:
     """Tabele wyszukiwarek, asystentów AI i domen odsyłających."""
     sources = report.sources
     return {
-        "search": table(["Wyszukiwarka", "Sesje"], [[name, number(n)] for name, n in sources.search_engines]),
-        "ai": table(["Asystent AI", "Sesje"], [[host, number(n)] for host, n in sources.ai_assistants]),
+        "search": table(["Wyszukiwarka", "Sesje"], bar_rows(sources.search_engines)),
+        "ai": table(["Asystent AI", "Sesje"], bar_rows(sources.ai_assistants)),
         "referrers": table(
             ["Domena", "Kanał", "Sesje"],
-            [[host, str(channel.label), number(n)] for host, channel, n in sources.referrers],
+            bar_rows((host, channel_cell(channel), n) for host, channel, n in sources.referrers),
             numeric_from=2,
         ),
     }
@@ -206,11 +282,11 @@ def conversion_tables(report: SeoReport) -> dict[str, Any]:
     conversions = report.conversions
     currency = ", ".join(sorted(conversions.currencies))
     channel_rows = [
-        [str(row.channel.label), number(row.goals), number(row.micro), number(row.purchases), number(row.revenue, 2)]
+        [channel_cell(row.channel), number(row.goals), number(row.micro), number(row.purchases), number(row.revenue, 2)]
         for row in sorted(conversions.by_channel.values(), key=lambda row: (-row.goals, -row.micro))
     ]
     labels = dict(Conversion.Kind.choices)
-    kind_rows = [[labels.get(kind, kind), number(n)] for kind, n in conversions.by_kind.most_common()]
+    kind_rows = bar_rows((labels.get(kind, kind), n) for kind, n in conversions.by_kind.most_common())
     revenue = f"Przychód{f' ({currency})' if currency else ''}"
     return {
         "channels": table(["Kanał wejścia", "Konwersje", "Mikrokonwersje", "Zakupy", revenue], channel_rows),
@@ -227,11 +303,11 @@ def ai_bot_tables(report: SeoReport) -> dict:
         "error_rate": percent(bots.error_rate),
         "bots": table(
             ["Bot", "Operator", "Cel", "Wizyty"],
-            [[name, operator, purpose, number(n)] for name, operator, purpose, n in bots.bots],
+            bar_rows(bots.bots),
             numeric_from=3,
         ),
-        "purposes": table(["Cel", "Wizyty"], [[label, number(n)] for label, n in bots.purposes]),
-        "pages": table(["Strona", "Wizyty"], [[path, number(n)] for path, n in bots.pages]),
+        "purposes": table(["Cel", "Wizyty"], bar_rows(bots.purposes)),
+        "pages": table(["Strona", "Wizyty"], bar_rows(bots.pages)),
     }
 
 

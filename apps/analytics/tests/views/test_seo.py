@@ -80,3 +80,17 @@ def test_unfold_labels_are_polish(admin_client, project, make_pageview):
     assert "Brak danych" in content
     assert "Wszystkie aplikacje" in content
     assert "No data" not in content
+
+
+def test_icons_and_clean_title_audit(admin_client, project, make_pageview):
+    make_pageview("s1", "/oferta", title="Oferta")
+    content = admin_client.get(URL).content.decode()
+    assert "bar_chart" in content
+    assert "Brak problemów" in content
+
+
+def test_untrusted_referrer_host_is_escaped(admin_client, project, make_pageview):
+    make_pageview("s1", "/x", kind="referral", host="<i>zly.pl</i>")
+    content = admin_client.get(URL).content.decode()
+    assert "&lt;i&gt;zly.pl&lt;/i&gt;" in content
+    assert "<i>zly.pl</i>" not in content
