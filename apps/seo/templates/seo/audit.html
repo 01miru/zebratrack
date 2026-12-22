@@ -3,9 +3,33 @@
 
 {% block title %}{{ title }} | {{ site_title }}{% endblock %}
 
+{% block extrastyle %}
+    {{ block.super }}
+    {% include "panel/includes/accent_styles.html" %}
+    <style>
+        /* Tabele w kartach jak w Unfoldzie: od krawędzi do krawędzi, na wąskim ekranie przewijane w bok. */
+        .zt-table-box { margin: -24px; overflow-x: auto; }
+        .zt-table { width: 100%; text-align: left; border-spacing: 0; border-collapse: separate; }
+        .zt-table th { padding: 8px 12px; font-weight: 600; white-space: nowrap; background: var(--color-base-50); border-bottom: 1px solid var(--color-base-200); }
+        .zt-table td { height: 48px; padding: 6px 12px; border-top: 1px solid var(--color-base-200); }
+        .zt-table tbody tr:first-child td { border-top: 0; }
+        .zt-table th:first-child, .zt-table td:first-child { padding-left: 24px; }
+        .zt-table th:last-child, .zt-table td:last-child { padding-right: 24px; }
+        .dark .zt-table th { background: color-mix(in srgb, white 2%, transparent); border-color: var(--color-base-800); }
+        .dark .zt-table td { border-color: var(--color-base-800); }
+        .zt-table .zt-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .zt-site { display: inline-flex; align-items: center; gap: 8px; }
+        .zt-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 240px; }
+        .zt-table .zt-badge { vertical-align: middle; }
+        /* Na telefonie liczba jest ważniejsza niż pasek. */
+        @media (max-width: 480px) { .zt-table .zt-bar-track { display: none; } }
+    </style>
+{% endblock %}
+
 {% block breadcrumbs %}{% endblock %}
 
 {% block content %}
+    <div class="zt-page">
     <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
         {% for field in form %}
             <label class="flex items-center gap-2 w-full">
@@ -17,101 +41,114 @@
     </form>
 
     {% if not report %}
-        {% component "unfold/components/card.html" %}
+        {% component "panel/includes/empty_state.html" with icon="folder_open" %}
             Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć audyt.
         {% endcomponent %}
     {% elif not report.sites %}
-        {% component "unfold/components/card.html" %}
+        {% component "panel/includes/empty_state.html" with icon="language" %}
             Projekt {{ report.project.name }} nie ma dozwolonych witryn. Dodaj Origin witryny na stronie projektu.
         {% endcomponent %}
     {% else %}
         <div class="grid gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
-            {% component "unfold/components/card.html" with size="md" %}
-                <div class="flex flex-col gap-2">
-                    <span class="text-subtle">Strony</span>
-                    <span class="font-semibold text-2xl text-important tabular-nums">{{ report.pages }}</span>
-                </div>
-            {% endcomponent %}
-            {% for severity, count in report.severities %}
+            {% for card in cards %}
                 {% component "unfold/components/card.html" with size="md" %}
-                    <div class="flex flex-col gap-2">
-                        <span class="text-subtle">Problemy - priorytet {{ severity|lower }}</span>
-                        <span class="font-semibold text-2xl text-important tabular-nums">{{ count }}</span>
+                    <div class="flex flex-col gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="zt-tile zt-tone-{{ card.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{{ card.icon }}</span></span>
+                            <span class="text-subtle">{{ card.label }}</span>
+                        </div>
+                        <span class="font-semibold text-2xl text-important tabular-nums">{{ card.value }}</span>
                     </div>
                 {% endcomponent %}
             {% endfor %}
         </div>
 
         <div class="mb-6">
-            {% component "unfold/components/card.html" with title="Witryny" description="Crawler odczytuje mapę witryny (sitemap.xml) i sprawdza każdą stronę. Pierwszy audyt uruchamiasz ręcznie, kolejne wykonują się cyklicznie." %}
-                <table class="w-full text-left">
-                    <thead>
-                        <tr class="text-subtle">
-                            <th class="py-2 pr-4">Witryna</th>
-                            <th class="py-2 pr-4">Stron</th>
-                            <th class="py-2 pr-4">Ostatni audyt</th>
-                            <th class="py-2 pr-4">Stan</th>
-                            <th class="py-2"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for site in report.sites %}
-                            <tr class="border-t border-base-200 dark:border-base-700">
-                                <td class="py-2 pr-4">{{ site.origin }}</td>
-                                <td class="py-2 pr-4 tabular-nums">{{ site.pages }}</td>
-                                <td class="py-2 pr-4">
-                                    {% if site.last_finished %}{{ site.last_finished.finished_at|date:"j E Y, H:i" }}{% else %}brak{% endif %}
-                                </td>
-                                <td class="py-2 pr-4">
-                                    {% if site.latest %}
-                                        {{ site.latest.get_status_display }}
-                                        {% if site.latest.status == "running" %}({{ site.latest.pages_crawled }}/{{ site.latest.pages_found }} stron){% endif %}
-                                        {% if site.latest.error %}<span class="text-red-600 dark:text-red-500">· {{ site.latest.error }}</span>{% endif %}
-                                    {% endif %}
-                                </td>
-                                <td class="py-2 text-right">
-                                    {% if can_crawl and not site.pending %}
-                                        <form method="post" action="{% url 'seo_panel:crawl' %}">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="project" value="{{ report.project.pk }}">
-                                            <input type="hidden" name="origin" value="{{ site.origin }}">
-                                            {% component "unfold/components/button.html" with submit=1 %}Uruchom audyt{% endcomponent %}
-                                        </form>
-                                    {% endif %}
-                                </td>
+            {% component "unfold/components/card.html" with title_icon="language" title="Witryny" description="Crawler odczytuje mapę witryny (sitemap.xml) i sprawdza każdą stronę. Pierwszy audyt uruchamiasz ręcznie, kolejne wykonują się cyklicznie." %}
+                <div class="zt-table-box">
+                    <table class="zt-table">
+                        <thead class="text-important">
+                            <tr>
+                                <th>Witryna</th>
+                                <th class="zt-num">Stron</th>
+                                <th>Ostatni audyt</th>
+                                <th>Stan</th>
+                                <th></th>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {% for row in sites %}
+                                {% with site=row.site %}
+                                    <tr class="data-row">
+                                        <td class="text-important">{{ site.origin }}</td>
+                                        <td class="zt-num">{{ site.pages }}</td>
+                                        <td class="whitespace-nowrap">
+                                            {% if site.last_finished %}{{ site.last_finished.finished_at|date:"j E Y, H:i" }}{% else %}<span class="text-subtle">brak</span>{% endif %}
+                                        </td>
+                                        <td>
+                                            {% if site.latest %}
+                                                <div class="zt-state">
+                                                    <span class="zt-badge zt-tone-{{ row.tone }}"><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{{ site.latest.get_status_display }}</span>
+                                                    {% if site.latest.status == "running" %}
+                                                        <span class="zt-bar-track" aria-hidden="true"><span class="zt-bar-fill" style="width: {{ row.progress }}%"></span></span>
+                                                        <span class="whitespace-nowrap tabular-nums">{{ site.latest.pages_crawled }}/{{ site.latest.pages_found }} stron</span>
+                                                    {% endif %}
+                                                    {% if site.latest.error %}<span class="text-red-600 dark:text-red-400">{{ site.latest.error }}</span>{% endif %}
+                                                </div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-right">
+                                            {% if can_crawl and not site.pending %}
+                                                <form method="post" action="{% url 'seo_panel:crawl' %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="project" value="{{ report.project.pk }}">
+                                                    <input type="hidden" name="origin" value="{{ site.origin }}">
+                                                    {% component "unfold/components/button.html" with submit=1 size="sm" icon="play_arrow" %}Uruchom audyt{% endcomponent %}
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endwith %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             {% endcomponent %}
         </div>
 
-        {% component "unfold/components/card.html" with title="Problemy" description="Otwarte, niezignorowane problemy stron obecnych w witrynie." %}
+        {% component "unfold/components/card.html" with title_icon="report" title="Problemy" description="Otwarte, niezignorowane problemy stron obecnych w witrynie." %}
             {% if rules %}
-                <table class="w-full text-left">
-                    <thead>
-                        <tr class="text-subtle">
-                            <th class="py-2 pr-4">Problem</th>
-                            <th class="py-2 pr-4">Priorytet</th>
-                            <th class="py-2 pr-4">Stron</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for summary, url in rules %}
-                            <tr class="border-t border-base-200 dark:border-base-700">
-                                <td class="py-2 pr-4">
-                                    <a href="{{ url }}" class="text-primary-600 dark:text-primary-500">{{ summary.label }}</a>
-                                </td>
-                                <td class="py-2 pr-4">{{ summary.severity_label }}</td>
-                                <td class="py-2 pr-4 tabular-nums">{{ summary.pages }}</td>
+                <div class="zt-table-box">
+                    <table class="zt-table">
+                        <thead class="text-important">
+                            <tr>
+                                <th>Problem</th>
+                                <th>Priorytet</th>
+                                <th class="zt-num">Stron</th>
                             </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                <p class="mt-4"><a href="{{ issues_url }}" class="text-primary-600 dark:text-primary-500">Wszystkie problemy projektu →</a></p>
+                        </thead>
+                        <tbody>
+                            {% for row in rules %}
+                                <tr class="data-row">
+                                    <td><a href="{{ row.url }}" class="text-primary-600 dark:text-primary-500">{{ row.summary.label }}</a></td>
+                                    <td><span class="zt-badge zt-tone-{{ row.tone }}"><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{{ row.summary.severity_label }}</span></td>
+                                    <td class="zt-num"><span class="zt-bar"><span class="zt-bar-track" aria-hidden="true"><span class="zt-bar-fill" style="width: {{ row.width }}%"></span></span><span class="zt-bar-value">{{ row.summary.pages }}</span></span></td>
+                                </tr>
+                            {% endfor %}
+                            <tr>
+                                <td colspan="3">
+                                    <a href="{{ issues_url }}" class="zt-site font-medium text-primary-600 dark:text-primary-500">Wszystkie problemy projektu<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            {% elif report.audited %}
+                <p class="zt-ok"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Nie wykryto problemów.</p>
             {% else %}
-                Nie wykryto problemów.
+                <p class="text-center text-subtle">Problemy pojawią się po pierwszym zakończonym audycie.</p>
             {% endif %}
         {% endcomponent %}
     {% endif %}
+    </div>
 {% endblock %}

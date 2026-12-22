@@ -1,0 +1,32 @@
+{# Wspólny wygląd stron panelu: kafelki ikon, plakietki, paski i puste stany (kolory ze zmiennych Unfolda). #}
+<style>
+    /* Kolorowe akcenty: kafelki ikon, plakietki zmian, paski udziału. */
+    .zt-tone-primary { --zt-bg: var(--color-primary-100); --zt-fg: var(--color-primary-700); }
+    .zt-tone-green { --zt-bg: var(--color-green-100); --zt-fg: var(--color-green-700); }
+    .zt-tone-blue { --zt-bg: var(--color-blue-100); --zt-fg: var(--color-blue-700); }
+    .zt-tone-orange { --zt-bg: var(--color-orange-100); --zt-fg: var(--color-orange-700); }
+    .dark .zt-tone-primary { --zt-bg: color-mix(in srgb, var(--color-primary-500) 20%, transparent); --zt-fg: var(--color-primary-300); }
+    .dark .zt-tone-green { --zt-bg: color-mix(in srgb, var(--color-green-500) 20%, transparent); --zt-fg: var(--color-green-300); }
+    .dark .zt-tone-blue { --zt-bg: color-mix(in srgb, var(--color-blue-500) 20%, transparent); --zt-fg: var(--color-blue-300); }
+    .dark .zt-tone-orange { --zt-bg: color-mix(in srgb, var(--color-orange-500) 20%, transparent); --zt-fg: var(--color-orange-300); }
+    .zt-tile { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: var(--zt-bg); color: var(--zt-fg); }
+    .zt-tile-lg { width: 56px; height: 56px; border-radius: 9999px; }
+    .zt-tile-lg > .material-symbols-outlined { font-size: 28px; }
+    /* Kafelek `title_icon` z karty Unfolda: pastelowy zamiast pełnego koloru. */
+    .zt-page div.bg-primary-600:has(> .material-symbols-outlined) { flex-shrink: 0; align-self: flex-start; margin-top: 0; border-color: transparent; background: var(--color-primary-100); color: var(--color-primary-700); }
+    .dark .zt-page div.bg-primary-600:has(> .material-symbols-outlined) { background: color-mix(in srgb, var(--color-primary-500) 20%, transparent); color: var(--color-primary-300); }
+    .zt-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; font-size: 12px; font-weight: 500; background: color-mix(in srgb, currentColor 12%, transparent); }
+    .zt-badge > .material-symbols-outlined { font-size: 16px; }
+    .zt-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 560px; margin: 0 auto; padding: 16px 0; text-align: center; }
+    .zt-ok { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--color-green-700); }
+    .dark .zt-ok { color: var(--color-green-400); }
+    .zt-bar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .zt-bar-track { width: 56px; height: 6px; overflow: hidden; border-radius: 9999px; background: var(--color-base-100); }
+    .dark .zt-bar-track { background: var(--color-base-800); }
+    .zt-bar-fill { display: block; height: 100%; border-radius: 9999px; background: var(--color-primary-500); }
+    .zt-bar-value { min-width: 4ch; }
+    .zt-page .data-row:hover > td { background: color-mix(in srgb, var(--color-primary-500) 7%, transparent); }
+    .zt-tone-red { --zt-bg: var(--color-red-100); --zt-fg: var(--color-red-700); }
+    .dark .zt-tone-red { --zt-bg: color-mix(in srgb, var(--color-red-500) 20%, transparent); --zt-fg: var(--color-red-300); }
+    .zt-badge[class*="zt-tone-"] { background: var(--zt-bg); color: var(--zt-fg); white-space: nowrap; }
+</style>
