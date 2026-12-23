@@ -43,8 +43,13 @@ def test_module_file_matches_source(files):
     assert files[MAIN_FILE] == (MODULE_DIR / "zebratrackaibots.php").read_text(encoding="utf-8")
 
 
-def test_module_declares_prestashop_82_and_9_compatibility(files):
-    assert "$this->ps_versions_compliancy = ['min' => '8.2.0', 'max' => '9.99.99']" in files[MAIN_FILE]
+def test_module_declares_supported_prestashop_versions(files):
+    assert "$this->ps_versions_compliancy = ['min' => '1.7.6.0', 'max' => '9.99.99']" in files[MAIN_FILE]
+
+
+def test_module_checks_minimum_php_version_before_install(files):
+    source = files[MAIN_FILE]
+    assert source.index("PHP_VERSION_ID < 70100") < source.index("parent::install()")
 
 
 def test_config_contains_project_settings(files, project):
