@@ -1,12 +1,13 @@
-# ZebraTrack AI Bots — moduł dla PrestaShop 8.2 i 9.x
+# ZebraTrack AI Bots — moduł dla PrestaShop od 1.7.6 do 9.x
 
 Moduł robi dwie rzeczy: ładuje na stronach sklepu skrypt `zebratrack.js` (odsłony, konwersje) oraz zgłasza wizyty
 botów AI (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot i inne). Boty AI pobierają tylko HTML i nie uruchamiają
 JavaScriptu, więc `zebratrack.js` ich nie widzi. Moduł rozpoznaje je po nagłówku `User-Agent` po stronie serwera i
 zgłasza wizytę do endpointu `/collect/bot`. Wyniki są w panelu ZebraTrack: *Analiza SEO → Boty AI*.
 
-Moduł wymaga rozszerzenia cURL. Dla PrestaShop 8.2 użyj PHP 8.1, a dla PrestaShop 9.x
-wybierz PHP 8.1 lub nowsze zgodne z wersją sklepu.
+Moduł wymaga PrestaShop od 1.7.6.0 do 9.x, PHP co najmniej 7.1 i rozszerzenia cURL.
+Wersja PHP musi też być zgodna z wersją sklepu. W przypadku PrestaShop 1.7.6
+wspólny zakres to PHP 7.1 i 7.2. Na PHP 5.6 i 7.0 moduł odmówi instalacji.
 
 ## Instalacja
 

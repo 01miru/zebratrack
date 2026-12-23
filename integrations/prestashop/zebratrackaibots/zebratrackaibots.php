@@ -1,6 +1,6 @@
 <?php
 /**
- * ZebraTrack AI Bots — moduł dla PrestaShop 8.2 i 9.x.
+ * ZebraTrack AI Bots — moduł dla PrestaShop od 1.7.6 do 9.x.
  *
  * Ładuje skrypt ZebraTrack i zgłasza do ZebraTrack wizyty botów AI (GPTBot, ChatGPT-User, ClaudeBot,
  * PerplexityBot…), które nie uruchamiają JavaScriptu.
@@ -11,9 +11,11 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+// PrestaShop 1.7.6 ładuje cały plik przed install(), także na PHP 5.6 i 7.0.
+// Zachowaj składnię PHP 5.6, aby instalator mógł wyświetlić wymagania modułu.
 class Zebratrackaibots extends Module
 {
-    private const CONFIG_KEYS = [
+    const CONFIG_KEYS = [
         'endpoint' => 'ZT_AI_BOTS_ENDPOINT',
         'project_id' => 'ZT_AI_BOTS_PROJECT_ID',
         'ingest_key' => 'ZT_AI_BOTS_KEY',
@@ -25,37 +27,43 @@ class Zebratrackaibots extends Module
      * (apps/tracking/validation.py: AI_BOTS), a nieznane UA odrzuca. Trzymaj listy w zgodzie
      * z wtyczką WordPress.
      */
-    private const BOTS_PATTERN = '/GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|PerplexityBot|Perplexity-User|Google-CloudVertexBot|meta-externalagent|meta-externalfetcher|Bytespider|CCBot|Amazonbot|Applebot|DuckAssistBot|MistralAI-User|cohere-ai|cohere-training-data-crawler|YouBot|PhindBot|AI2Bot|Diffbot|Timpibot/i';
+    const BOTS_PATTERN = '/GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|PerplexityBot|Perplexity-User|Google-CloudVertexBot|meta-externalagent|meta-externalfetcher|Bytespider|CCBot|Amazonbot|Applebot|DuckAssistBot|MistralAI-User|cohere-ai|cohere-training-data-crawler|YouBot|PhindBot|AI2Bot|Diffbot|Timpibot/i';
 
     /*
      * Stub API trackera (kolejka window._ztq do czasu załadowania skryptu). Trzymaj w zgodzie z SCRIPT_STUB
      * w apps/tracking/helpers.py.
      */
-    private const SCRIPT_STUB = 'window._ztq=window._ztq||[];["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});';
+    const SCRIPT_STUB = 'window._ztq=window._ztq||[];["Consent","Purchase","AddToCart"].forEach(function(n){var f="zebraTrack"+n;window[f]=window[f]||function(o){window._ztq.push([n.toLowerCase(),o])};});';
 
     public function __construct()
     {
         $this->name = 'zebratrackaibots';
         $this->tab = 'analytics_stats';
-        $this->version = '1.0.1';
+        $this->version = '1.0.2';
         $this->author = 'ZebraTrack';
         $this->need_instance = 0;
         $this->bootstrap = true;
-        $this->ps_versions_compliancy = ['min' => '8.2.0', 'max' => '9.99.99'];
+        $this->ps_versions_compliancy = ['min' => '1.7.6.0', 'max' => '9.99.99'];
         parent::__construct();
 
         $this->displayName = 'ZebraTrack AI Bots';
         $this->description = 'Ładuje skrypt ZebraTrack i zgłasza wizyty botów AI, które nie uruchamiają JavaScriptu.';
     }
 
-    public function install(): bool
+    public function install()
     {
+        if (PHP_VERSION_ID < 70100) {
+            $this->_errors[] = 'ZebraTrack AI Bots wymaga PHP 7.1 lub nowszego.';
+
+            return false;
+        }
+
         return parent::install()
             && $this->registerHook('displayHeader')
             && $this->registerHook('actionDispatcherBefore');
     }
 
-    public function uninstall(): bool
+    public function uninstall()
     {
         foreach (self::CONFIG_KEYS as $key) {
             Configuration::deleteByName($key);
@@ -67,7 +75,7 @@ class Zebratrackaibots extends Module
     /* ── Ustawienia ── */
 
     /** Domyślne ustawienia z config.php, który panel ZebraTrack dołącza do pobieranego ZIP-a. */
-    private function bundledSettings(): array
+    private function bundledSettings()
     {
         $file = __DIR__ . '/config.php';
         $loaded = is_readable($file) ? include $file : [];
@@ -80,7 +88,7 @@ class Zebratrackaibots extends Module
      * ZT_AI_BOTS_SCRIPT_URL; pusty ZT_AI_BOTS_SCRIPT_URL wyłącza ładowanie skryptu), potem wartości
      * zapisane w panelu modułu, na końcu config.php z ZIP-a pobranego z ZebraTrack.
      */
-    private function settings(): array
+    private function settings()
     {
         $bundled = $this->bundledSettings();
         $settings = [];
@@ -91,14 +99,14 @@ class Zebratrackaibots extends Module
             } elseif ($saved !== '') {
                 $settings[$name] = $saved;
             } else {
-                $settings[$name] = (string) ($bundled[$name] ?? '');
+                $settings[$name] = isset($bundled[$name]) ? (string) $bundled[$name] : '';
             }
         }
 
         return $settings;
     }
 
-    private function sanitize(string $name, string $value): string
+    private function sanitize($name, $value)
     {
         $value = trim($value);
         switch ($name) {
@@ -112,7 +120,7 @@ class Zebratrackaibots extends Module
         }
     }
 
-    public function getContent(): string
+    public function getContent()
     {
         $output = '';
         if (Tools::isSubmit('submitZebratrackaibots')) {
@@ -128,7 +136,7 @@ class Zebratrackaibots extends Module
         return $output . '<div class="alert alert-info">' . $intro . '</div>' . $this->renderForm();
     }
 
-    private function renderForm(): string
+    private function renderForm()
     {
         $inputs = [
             ['name' => 'endpoint', 'label' => 'Endpoint (https://…/collect/bot)', 'type' => 'text'],
@@ -156,7 +164,7 @@ class Zebratrackaibots extends Module
     /* ── Skrypt JS ── */
 
     /** Wstawia w <head> stub API i tag skryptu zebratrack.js projektu. */
-    public function hookDisplayHeader(): string
+    public function hookDisplayHeader()
     {
         $url = $this->settings()['script_url'];
         if ($url === '') {
@@ -170,12 +178,12 @@ class Zebratrackaibots extends Module
     /* ── Boty AI ── */
 
     /** Rejestruje zgłoszenie wizyty bota AI na froncie sklepu (wysyłka po zakończeniu żądania). */
-    public function hookActionDispatcherBefore(array $params): void
+    public function hookActionDispatcherBefore(array $params)
     {
-        if (($params['controller_type'] ?? null) !== Dispatcher::FC_FRONT) {
+        if (!isset($params['controller_type']) || $params['controller_type'] !== Dispatcher::FC_FRONT) {
             return;
         }
-        $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $userAgent = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
         if ($userAgent === '' || !preg_match(self::BOTS_PATTERN, $userAgent)) {
             return;
         }
@@ -185,8 +193,8 @@ class Zebratrackaibots extends Module
             return;
         }
 
-        $path = (string) ($_SERVER['REQUEST_URI'] ?? '/');
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $path = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
         $body = [
             'project_id' => $settings['project_id'],
             'ingest_key' => $settings['ingest_key'],
@@ -199,7 +207,7 @@ class Zebratrackaibots extends Module
     }
 
     /** Wysyła zgłoszenie po zakończeniu obsługi żądania (odpowiedź trafia do bota wcześniej, o ile to możliwe). */
-    public function sendReport(string $endpoint, string $origin, array $body): void
+    public function sendReport($endpoint, $origin, array $body)
     {
         $finished = false;
         if (function_exists('fastcgi_finish_request')) {

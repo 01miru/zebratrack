@@ -102,8 +102,9 @@ wysyła zgłoszenia z serwera na `POST /collect/bot` i uwierzytelnia się
 kluczem serwerowym projektu, widocznym na stronie projektu w panelu. Wyniki są
 w sekcji „Boty AI” panelu Analiza SEO.
 
-Dla sklepów PrestaShop 8.2 i 9.x moduł `integrations/prestashop/zebratrackaibots`
-można pobrać z panelu projektu jako ZIP z gotową konfiguracją. Instrukcja jest w README modułu.
+Moduł `integrations/prestashop/zebratrackaibots` dla PrestaShop od 1.7.6 do 9.x
+wymaga PHP 7.1 lub nowszego i rozszerzenia cURL. Z panelu projektu można pobrać ZIP
+z gotową konfiguracją. Instrukcja jest w [README modułu](integrations/prestashop/zebratrackaibots/README.md).
 
 ## 4. API
 
