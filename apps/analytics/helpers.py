@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.utils.formats import date_format
 from django.utils.html import format_html
@@ -12,7 +12,9 @@ from django.utils.html import format_html
 from apps.tracking.models import Conversion
 
 from .channels import Channel
-from .services import SeoReport, TrafficSummary
+
+if TYPE_CHECKING:
+    from .services import SeoReport, TrafficSummary
 
 CHANNEL_COLORS = {
     Channel.ORGANIC: "var(--color-green-500)",

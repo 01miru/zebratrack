@@ -57,6 +57,9 @@
             </label>
         {% endfor %}
         {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+        {% if report %}
+            {% component "unfold/components/button.html" with submit=1 variant="default" icon="download" attrs=pdf_attrs %}Pobierz PDF{% endcomponent %}
+        {% endif %}
     </form>
 
     {% if not report %}

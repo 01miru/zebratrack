@@ -44,6 +44,10 @@ class ConversionsReport:
     converting_sessions: set[str] = field(default_factory=set)
     currencies: set[str] = field(default_factory=set)
 
+    def goals_by_kind(self) -> list[tuple[str, int]]:
+        """Zwraca cele od najczęstszych, bez zdarzeń pośrednich."""
+        return [(kind, n) for kind, n in self.by_kind.most_common() if kind not in MICRO_KINDS]
+
     def channel(self, channel: Channel) -> ChannelConversions:
         """Zwraca (tworząc w razie potrzeby) wpis kanału."""
         if channel not in self.by_channel:
