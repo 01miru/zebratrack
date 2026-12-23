@@ -1,6 +1,6 @@
 <?php
 /**
- * ZebraTrack AI Bots — moduł PrestaShop 9.
+ * ZebraTrack AI Bots — moduł dla PrestaShop 8.2 i 9.x.
  *
  * Ładuje skrypt ZebraTrack i zgłasza do ZebraTrack wizyty botów AI (GPTBot, ChatGPT-User, ClaudeBot,
  * PerplexityBot…), które nie uruchamiają JavaScriptu.
@@ -37,11 +37,11 @@ class Zebratrackaibots extends Module
     {
         $this->name = 'zebratrackaibots';
         $this->tab = 'analytics_stats';
-        $this->version = '1.0.0';
+        $this->version = '1.0.1';
         $this->author = 'ZebraTrack';
         $this->need_instance = 0;
         $this->bootstrap = true;
-        $this->ps_versions_compliancy = ['min' => '9.0.0', 'max' => '9.99.99'];
+        $this->ps_versions_compliancy = ['min' => '8.2.0', 'max' => '9.99.99'];
         parent::__construct();
 
         $this->displayName = 'ZebraTrack AI Bots';
