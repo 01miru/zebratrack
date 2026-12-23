@@ -8,6 +8,7 @@ dependencies = [
     "django-unfold>=0.112.0",
     "extruct>=0.18.0",
     "python-dotenv>=1.2.4",
+    "reportlab>=4.4,<5",
     "requests>=2.34.2",
     "rjsmin>=1.3.0",
 ]
@@ -15,6 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "django-stubs>=6.1.3",
+    "pypdf>=6.13,<7",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",

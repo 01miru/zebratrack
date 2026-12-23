@@ -229,6 +229,26 @@ więc obejmuje to także dane zebrane wcześniej. Sesja to session_id
 trackera; jej kanał i strona wejścia wynikają z pierwszej odsłony
 w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
 
+### Raport PDF dla klienta
+
+W panelu **Analiza → Analiza SEO** wybierz projekt i ostatnie 7, 28 lub 90 dni,
+a następnie kliknij **Pobierz PDF**. Przycisk korzysta bezpośrednio z pól
+formularza. Raport wymaga tego samego uprawnienia `tracking.view_project`
+co widok analizy.
+
+Pierwsza strona zawiera porównanie z poprzednim okresem tej samej długości,
+wykres dzienny oraz kanały ruchu. Druga pokazuje najczęstsze strony wejścia,
+konwersje, ruch z AI i bieżący stan audytu SEO. Okres obejmuje również
+dzisiejszy, jeszcze niepełny dzień. Pobranie PDF nie uruchamia nowego audytu.
+
+Przykładowy raport na fikcyjnych danych można obejrzeć na dwóch obrazach
+[Ruch i wyniki](docs/raport-seo/strona-1.png) oraz
+[Strony i działania](docs/raport-seo/strona-2.png).
+
+ReportLab generuje plik w pamięci, z dołączonymi do projektu fontami DejaVu Sans
+(`apps/analytics/fonts/`). Po aktualizacji zależności nie trzeba instalować
+przeglądarki ani fontów systemowych na serwerze.
+
 ### Audyt SEO
 
 Strona /admin/audyt-seo/ (menu „Analiza” → „Audyt SEO”) sprawdza witryny

@@ -2,6 +2,7 @@ from .ai_bots import AiBots, AiBotsService
 from .conversions import ConversionsByChannelService, ConversionsReport
 from .landing_pages import LandingPage, LandingPagesService
 from .period import PeriodService, ReportPeriod
+from .seo_pdf import SeoPdfService
 from .seo_report import SeoReport, SeoReportService
 from .sessions import SessionEntriesService, SessionEntry
 from .sources import TrafficSources, TrafficSourcesService
@@ -18,6 +19,7 @@ __all__ = [
     "LandingPagesService",
     "PeriodService",
     "ReportPeriod",
+    "SeoPdfService",
     "SeoReport",
     "SeoReportService",
     "SessionEntriesService",
