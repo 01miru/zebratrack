@@ -6,12 +6,21 @@ from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html
 
 from apps.analytics.helpers import Kpi, delta, delta_icon, number, percent, table
 
-from .services import LinkedProperty, PerformanceReport, PerformanceRow, ProjectProperties
+from .models import LinkImport, LinkRow
+from .services import (
+    IndexingReport,
+    LinkedProperty,
+    LinkSummary,
+    PerformanceReport,
+    PerformanceRow,
+    ProjectProperties,
+)
 
 GOOD = "text-green-700 dark:text-green-400"
 BAD = "text-red-600 dark:text-red-400"
@@ -167,3 +176,76 @@ def linked_rows(report: ProjectProperties) -> list[dict[str, Any]]:
         label, tone, icon = _state(item, google_failed=bool(report.error))
         rows.append({"property": item.property, "label": label, "tone": tone, "icon": icon})
     return rows
+
+
+def inspections_url(project_id: int, **filters: str) -> str:
+    """Zwraca adres listy stron projektu ze stanem w Google, zawężonej filtrami."""
+    params = {"page__project__id__exact": project_id, **filters}
+    return f"{reverse('admin:searchconsole_urlinspection_changelist')}?{urlencode(params)}"
+
+
+def indexing_context(report: IndexingReport) -> dict[str, Any]:
+    """Zwraca kontekst szablonu raportu indeksowania."""
+    checked = report.indexed + report.not_indexed
+    share = percent(report.indexed / checked) if checked else ""
+    project_id = report.project.pk
+    cards = [
+        ("Strony w mapie witryny", report.total, "", "primary", "map"),
+        ("Zindeksowane", report.indexed, share, "green", "check_circle"),
+        ("Niezindeksowane", report.not_indexed, "", "orange", "block"),
+        ("Bez wyniku", report.unknown, "", "blue", "hourglass_empty"),
+    ]
+    return {
+        "report": report,
+        "cards": [
+            {"label": label, "value": number(value), "note": note, "tone": tone, "icon": icon}
+            for label, value, note, tone, icon in cards
+        ],
+        "reasons": [
+            {
+                "reason": reason,
+                "url": inspections_url(project_id, coverage_state=reason.label) if reason.label else "",
+                "pages": number(reason.pages),
+            }
+            for reason in report.reasons
+        ],
+        "not_indexed_url": inspections_url(project_id, is_indexed__exact="0"),
+        "all_url": inspections_url(project_id),
+    }
+
+
+LINK_HEADERS = {
+    LinkImport.Kind.SITES: ["Witryna", "Linki", "Strony docelowe"],
+    LinkImport.Kind.PAGES: ["Strona docelowa", "Linki", "Witryny linkujące"],
+    LinkImport.Kind.INTERNAL: ["Strona docelowa", "Linki wewnętrzne"],
+    LinkImport.Kind.LATEST: ["Strona linkująca", "Ostatnie pobranie"],
+    LinkImport.Kind.SAMPLE: ["Strona linkująca", "Ostatnie pobranie"],
+}
+
+
+def _link_cells(row: LinkRow, kind: str) -> list[str]:
+    """Zwraca komórki wiersza w kolejności `LINK_HEADERS`."""
+    if kind in (LinkImport.Kind.LATEST, LinkImport.Kind.SAMPLE):
+        return [row.value, date_format(row.crawled_on, "j E Y") if row.crawled_on else "–"]
+    cells = [row.value, number(row.links)]
+    return cells if kind == LinkImport.Kind.INTERNAL else [*cells, number(row.related)]
+
+
+def link_sections(summaries: list[LinkSummary]) -> list[dict[str, Any]]:
+    """Zwraca karty zaimportowanych raportów z tabelami i linkami do pełnych list."""
+    changelist = reverse("admin:searchconsole_linkrow_changelist")
+    sections = []
+    for summary in summaries:
+        item = summary.link_import
+        kind = LinkImport.Kind(item.kind)
+        params = {"link_import__property__id__exact": item.property.pk, "link_import__kind__exact": item.kind}
+        imported = date_format(timezone.localtime(item.imported_at), "j E Y")
+        sections.append(
+            {
+                "title": kind.label,
+                "description": f"{item.property.site_url} · wierszy: {number(item.row_count)} · import {imported}",
+                "table": table(LINK_HEADERS[kind], [_link_cells(row, item.kind) for row in summary.rows]),
+                "url": f"{changelist}?{urlencode(params)}",
+            }
+        )
+    return sections

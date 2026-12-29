@@ -15,11 +15,12 @@ class Command(BaseCommand):
     """Pobiera statystyki Search Console podpiętych usług (do uruchamiania z crona).
 
     Przykład crona co 30 minut: `*/30 * * * * cd /app && .venv/bin/python manage.py sync_search_console`.
-    Najnowsze dane każdej usługi są pobierane raz na dobę, a pozostały czas zajmuje historia (16 miesięcy).
+    Najnowsze dane każdej usługi są pobierane raz na dobę, a pozostały czas zajmuje
+    historia (16 miesięcy) i sprawdzanie stron z mapy witryny w indeksie Google.
     Blokada pliku GSC_SYNC_LOCK_FILE nie pozwala na dwa równoległe uruchomienia.
     """
 
-    help = "Pobiera frazy, kliknięcia i wyświetlenia z Google Search Console przez --max-seconds sekund."
+    help = "Pobiera statystyki i stan indeksowania stron z Google Search Console przez --max-seconds sekund."
 
     def add_arguments(self, parser):
         """Rejestruje argumenty komendy."""
@@ -42,4 +43,7 @@ class Command(BaseCommand):
                 raise CommandError(str(exc)) from exc
         for outcome in outcomes:
             error = f" - {outcome.error}" if outcome.error else ""
-            self.stdout.write(f"{outcome.property.site_url}: zapisano wierszy {outcome.rows}{error}")
+            self.stdout.write(
+                f"{outcome.property.site_url}: zapisano wierszy {outcome.rows}, "
+                f"sprawdzono stron {outcome.inspected}{error}"
+            )

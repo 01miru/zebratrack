@@ -3,7 +3,13 @@ from datetime import date, timedelta
 import pytest
 from django.db import IntegrityError
 
-from apps.searchconsole.models import PagePerformance, QueryPerformance, SearchConsoleProperty
+from apps.searchconsole.models import (
+    LinkImport,
+    LinkRow,
+    PagePerformance,
+    QueryPerformance,
+    SearchConsoleProperty,
+)
 from apps.searchconsole.periods import HISTORY_DAYS
 
 
@@ -32,3 +38,11 @@ def test_performance_str():
     day = date(2026, 12, 1)
     assert str(PagePerformance(date=day, page="https://a.pl/")) == "2026-12-01 https://a.pl/"
     assert str(QueryPerformance(date=day, page="https://a.pl/", query="buty")) == "2026-12-01 buty https://a.pl/"
+
+
+def test_link_and_inspection_str(linked, add_page):
+    link_import = LinkImport(property=linked, kind=LinkImport.Kind.SITES)
+    assert str(link_import) == f"{linked.site_url} - Linki zewnętrzne: najczęściej linkujące witryny"
+    assert str(LinkRow(value="blog.pl")) == "blog.pl"
+    page = add_page("/", indexed=True)
+    assert str(page.inspection) == page.url

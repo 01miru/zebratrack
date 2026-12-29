@@ -12,6 +12,9 @@ urlpatterns = [
         admin.site.admin_view(views.PerformanceView.as_view(admin_site=admin.site)),
         name="performance",
     ),
+    path("indeksowanie/", admin.site.admin_view(views.IndexingView.as_view(admin_site=admin.site)), name="indexing"),
+    path("linki/", admin.site.admin_view(views.LinksView.as_view(admin_site=admin.site)), name="links"),
+    path("<int:project_id>/import-linkow/", admin.site.admin_view(views.LinkImportView.as_view()), name="link_import"),
     path("<int:project_id>/podepnij/", admin.site.admin_view(views.PropertyLinkView.as_view()), name="link"),
     path(
         "<int:project_id>/odepnij/<int:pk>/",

@@ -272,6 +272,18 @@ UNFOLD = {
                         "permission": lambda request: request.user.has_perm("tracking.view_project"),
                     },
                     {
+                        "title": "Indeksowanie w Google",
+                        "icon": "manage_search",
+                        "link": reverse_lazy("searchconsole:indexing"),
+                        "permission": lambda request: request.user.has_perm("tracking.view_project"),
+                    },
+                    {
+                        "title": "Linki z Google",
+                        "icon": "link",
+                        "link": reverse_lazy("searchconsole:links"),
+                        "permission": lambda request: request.user.has_perm("tracking.view_project"),
+                    },
+                    {
                         "title": "Audyt SEO",
                         "icon": "fact_check",
                         "link": reverse_lazy("seo_panel:audit"),

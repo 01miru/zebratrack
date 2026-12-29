@@ -1,0 +1,75 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% include "panel/includes/accent_styles.html" %}
+    <style>
+        .zt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--color-base-200); }
+        .zt-row:first-child { border-top: 0; padding-top: 0; }
+        .dark .zt-row { border-color: var(--color-base-800); }
+        .zt-row-name { flex: 1 1 240px; overflow-wrap: anywhere; }
+        .zt-cell-wrap td:not(.text-right) { min-width: 176px; white-space: normal; overflow-wrap: anywhere; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <div class="zt-page">
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not project %}
+        {% component "panel/includes/empty_state.html" with icon="folder_open" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zaimportować linki.
+        {% endcomponent %}
+    {% elif not has_property %}
+        {% component "panel/includes/empty_state.html" with icon="add_link" %}
+            Projekt {{ project.name }} nie ma podpiętej usługi Search Console.
+            {% if perms.searchconsole.view_searchconsoleproperty %}<a href="{% url 'searchconsole:properties' %}?project={{ project.pk }}" class="text-primary-600 dark:text-primary-500">Podepnij usługę</a>, aby zaimportować jej linki.{% endif %}
+        {% endcomponent %}
+    {% else %}
+        {% if perms.searchconsole.add_linkimport %}
+            <div class="mb-6">
+                {% component "unfold/components/card.html" with title_icon="upload_file" title="Import z pliku CSV" description="Google nie udostępnia linków automatycznie. W Search Console otwórz raport „Linki”, wyeksportuj wybraną tabelę jako CSV i wgraj ją tutaj. Nowy plik zastępuje poprzedni tego samego rodzaju." %}
+                    <form method="post" enctype="multipart/form-data" action="{% url 'searchconsole:link_import' project.pk %}" class="flex flex-col gap-4">
+                        {% csrf_token %}
+                        {% for field in import_form %}
+                            <label class="flex flex-col gap-2">
+                                <span class="font-semibold text-important">{{ field.label }}</span>
+                                {{ field }}
+                            </label>
+                        {% endfor %}
+                        <div>{% component "unfold/components/button.html" with submit=1 icon="upload" %}Importuj{% endcomponent %}</div>
+                    </form>
+                {% endcomponent %}
+            </div>
+        {% endif %}
+
+        {% for section in sections %}
+            <div class="mb-6 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title_icon="link" title=section.title description=section.description %}
+                    {% component "unfold/components/table.html" with table=section.table card_included=1 striped=1 %}{% endcomponent %}
+                    {% if perms.searchconsole.view_linkrow %}
+                        <p class="mt-6"><a href="{{ section.url }}" class="text-primary-600 dark:text-primary-500">Pokaż wszystkie wiersze</a></p>
+                    {% endif %}
+                {% endcomponent %}
+            </div>
+        {% empty %}
+            {% component "panel/includes/empty_state.html" with icon="link_off" %}
+                Nie zaimportowano jeszcze żadnego raportu.
+            {% endcomponent %}
+        {% endfor %}
+    {% endif %}
+    </div>
+{% endblock %}

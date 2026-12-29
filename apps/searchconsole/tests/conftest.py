@@ -1,12 +1,14 @@
 import time
-from datetime import date
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
+from django.utils import timezone
 
 from apps.searchconsole import client, periods
-from apps.searchconsole.models import SearchConsoleProperty
+from apps.searchconsole.models import SearchConsoleProperty, UrlInspection
 from apps.searchconsole.services import sync_recent
+from apps.seo.models import SeoPage
 from apps.tracking.models import Project, ProjectOrigin
 
 ORIGIN = "https://www.sklep.example.test"
@@ -90,3 +92,32 @@ def today(monkeypatch):
 def deadline():
     """Limit czasu, który nie upłynie w trakcie testu."""
     return time.monotonic() + 600
+
+
+@pytest.fixture
+def add_page(project):
+    """Funkcja dodająca stronę z mapy witryny; `indexed` lub `age` zapisuje też wynik sprawdzenia."""
+
+    def create(path, *, indexed=None, state="", age=None, removed=False):
+        page = SeoPage.objects.create(project=project, origin=ORIGIN, url=f"{ORIGIN}{path}", is_removed=removed)
+        if indexed is not None or age is not None:
+            inspected_at = timezone.now() - (age or timedelta())
+            UrlInspection.objects.create(page=page, is_indexed=indexed, coverage_state=state, inspected_at=inspected_at)
+        return page
+
+    return create
+
+
+@pytest.fixture
+def inspector(monkeypatch):
+    """Podmienia sprawdzanie stron: domyślnie każda jest zindeksowana, wyjątki dla adresów w `broken`."""
+    state = SimpleNamespace(calls=[], broken={}, result=client.Inspection(True, "Zindeksowana"))
+
+    def inspect_url(site_url, url):
+        state.calls.append(url)
+        if url in state.broken:
+            raise state.broken[url]
+        return state.result
+
+    monkeypatch.setattr(client, "inspect_url", inspect_url)
+    return state

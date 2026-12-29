@@ -23,7 +23,7 @@ def run(*args):
 
 
 def test_syncs_properties(linked, analytics, today):
-    assert run() == f"{DOMAIN_SITE}: zapisano wierszy 0\n"
+    assert run() == f"{DOMAIN_SITE}: zapisano wierszy 0, sprawdzono stron 0\n"
     linked.refresh_from_db()
     assert linked.history_complete
 

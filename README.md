@@ -348,6 +348,21 @@ Kliknięcie strony zawęża raport do jej fraz. Okres kończy się ostatnim dnie
 z danymi Google, a porównanie z poprzednim okresem pojawia się, gdy jego
 historia jest już pobrana.
 
+Raport /admin/search-console/indeksowanie/ pokazuje strony zindeksowane
+i niezindeksowane z przyczynami podanymi przez Google. API nie udostępnia
+gotowego raportu, więc ta sama komenda `sync_search_console` sprawdza po kolei
+strony z mapy witryny (z audytu SEO, który trzeba najpierw uruchomić): do 1800
+na dobę dla usługi, każdą co 7 dni. Liczby różnią się od raportu w Search
+Console, bo Google uwzględnia też adresy spoza mapy witryny.
+
+Linków API nie udostępnia wcale. Na stronie /admin/search-console/linki/
+importuje się pliki CSV wyeksportowane z raportu „Linki” (uprawnienie
+searchconsole.add_linkimport): linkujące witryny, linkowane strony, najnowsze
+i przykładowe linki oraz linki wewnętrzne. Nowy plik zastępuje poprzedni tego
+samego rodzaju. Google nie dokumentuje nagłówków tych plików, więc kolumny są
+rozpoznawane po zawartości. Eksport tekstów linków nie jest obsługiwany.
+Plik może mieć do 30 MB; taki rozmiar musi też przepuszczać serwer WWW.
+
 ## 6. PostgreSQL i produkcja
 
 SQLite jest do lokalnego developmentu. Przy równoległym ruchu

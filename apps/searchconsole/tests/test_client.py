@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 import requests
@@ -45,6 +45,9 @@ def api(monkeypatch, credentials):
         if url.endswith("/searchAnalytics/query"):
             state["requests"].append((method, url, kwargs["json"]))
             return reply(200, {"rows": state["analytics"].pop(0)} if state["analytics"] else {})
+        if url == client.INSPECTION_URL:
+            state["requests"].append((method, url, kwargs["json"]))
+            return state["reply"]
         assert url == client.SITES_URL
         state["headers"] = headers or {}
         if isinstance(state["reply"], Exception):
@@ -144,3 +147,47 @@ def test_access_token_is_reused(api):
     client.list_sites()
     client.list_sites()
     assert api["tokens"] == 1
+
+
+def test_inspect_url(api):
+    result = {
+        "verdict": "PASS",
+        "coverageState": "Przesłana i zindeksowana",
+        "robotsTxtState": "ALLOWED",
+        "indexingState": "INDEXING_ALLOWED",
+        "pageFetchState": "SUCCESSFUL",
+        "lastCrawlTime": "2026-12-20T15:01:23.045123456Z",
+        "googleCanonical": "https://a.pl/",
+        "userCanonical": "https://a.pl/x",
+    }
+    api["reply"] = reply(200, {"inspectionResult": {"indexStatusResult": result}})
+    inspection = client.inspect_url("sc-domain:a.pl", "https://a.pl/x")
+    assert inspection == client.Inspection(
+        is_indexed=True,
+        coverage_state="Przesłana i zindeksowana",
+        robots_txt_state="ALLOWED",
+        indexing_state="INDEXING_ALLOWED",
+        page_fetch_state="SUCCESSFUL",
+        last_crawl_time=datetime(2026, 12, 20, 15, 1, 23, 45123, tzinfo=UTC),
+        google_canonical="https://a.pl/",
+        user_canonical="https://a.pl/x",
+    )
+    assert api["requests"][0][2]["inspectionUrl"] == "https://a.pl/x"
+    assert api["requests"][0][2]["siteUrl"] == "sc-domain:a.pl"
+
+
+@pytest.mark.parametrize(
+    ("verdict", "indexed"), [("NEUTRAL", False), ("FAIL", False), ("VERDICT_UNSPECIFIED", None), (None, None)]
+)
+def test_inspect_url_verdicts(api, verdict, indexed):
+    status = {"verdict": verdict} if verdict else {}
+    api["reply"] = reply(200, {"inspectionResult": {"indexStatusResult": status}})
+    inspection = client.inspect_url("sc-domain:a.pl", "https://a.pl/")
+    assert (inspection.is_indexed, inspection.last_crawl_time) == (indexed, None)
+
+
+def test_error_has_http_status(api):
+    api["reply"] = reply(403, {})
+    with pytest.raises(client.SearchConsoleError) as error:
+        client.inspect_url("sc-domain:a.pl", "https://a.pl/")
+    assert error.value.status == 403

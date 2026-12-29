@@ -4,7 +4,7 @@ import json
 import logging
 import os
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Any
 from urllib.parse import quote
@@ -19,13 +19,22 @@ logger = logging.getLogger(__name__)
 
 SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 SITES_URL = "https://www.googleapis.com/webmasters/v3/sites"
+INSPECTION_URL = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect"
 TIMEOUT = 10  # sekundy
-ANALYTICS_TIMEOUT = 60  # sekundy; zapytania o frazy bywają wolne
+ANALYTICS_TIMEOUT = 60  # sekundy; zapytania o frazy i sprawdzanie stron bywają wolne
 PAGE_SIZE = 25_000  # najwięcej wierszy w jednej odpowiedzi Google
 
 
 class SearchConsoleError(Exception):
-    """Nie udało się pobrać danych z Google; komunikat jest przeznaczony do panelu."""
+    """Nie udało się pobrać danych z Google; komunikat jest przeznaczony do panelu.
+
+    Attributes:
+        status: Kod HTTP odpowiedzi (None, gdy odpowiedzi nie było).
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 class NotConfiguredError(SearchConsoleError):
@@ -63,6 +72,20 @@ class AnalyticsRow:
     clicks: int
     impressions: int
     position: float
+
+
+@dataclass(frozen=True)
+class Inspection:
+    """Stan strony w indeksie Google; `is_indexed` to None, gdy Google go nie określił."""
+
+    is_indexed: bool | None
+    coverage_state: str = ""
+    robots_txt_state: str = ""
+    indexing_state: str = ""
+    page_fetch_state: str = ""
+    last_crawl_time: datetime | None = None
+    google_canonical: str = ""
+    user_canonical: str = ""
 
 
 @lru_cache(maxsize=1)
@@ -106,7 +129,7 @@ def _request(method: str, url: str, *, body: dict[str, Any] | None = None, timeo
             response = session.request(method, url, json=body, timeout=timeout)
         if response.status_code != requests.codes.ok:
             logger.error("Search Console API: HTTP %s %s", response.status_code, _error_reason(response))
-            raise SearchConsoleError(_rejection(response.status_code))
+            raise SearchConsoleError(_rejection(response.status_code), response.status_code)
         data = response.json()
     except (requests.RequestException, GoogleAuthError, json.JSONDecodeError) as exc:
         logger.error("Search Console API: %s", exc)
@@ -145,3 +168,27 @@ def search_analytics(site_url: str, day: date, dimensions: list[str]) -> list[An
         ]
         if len(batch) < PAGE_SIZE:
             return rows
+
+
+def _timestamp(value: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def inspect_url(site_url: str, url: str) -> Inspection:
+    """Zwraca stan strony w indeksie Google (z ostatniego pobrania, a nie z testu na żywo)."""
+    body = {"inspectionUrl": url, "siteUrl": site_url, "languageCode": "pl"}
+    data = _request("POST", INSPECTION_URL, body=body, timeout=ANALYTICS_TIMEOUT)
+    status = data.get("inspectionResult", {}).get("indexStatusResult", {})
+    return Inspection(
+        is_indexed={"PASS": True, "PARTIAL": True, "FAIL": False, "NEUTRAL": False}.get(status.get("verdict", "")),
+        coverage_state=status.get("coverageState", ""),
+        robots_txt_state=status.get("robotsTxtState", ""),
+        indexing_state=status.get("indexingState", ""),
+        page_fetch_state=status.get("pageFetchState", ""),
+        last_crawl_time=_timestamp(status.get("lastCrawlTime", "")),
+        google_canonical=status.get("googleCanonical", ""),
+        user_canonical=status.get("userCanonical", ""),
+    )

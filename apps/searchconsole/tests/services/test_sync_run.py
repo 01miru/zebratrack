@@ -65,3 +65,25 @@ def test_missing_key_stops_sync(linked, analytics, today, deadline):
 
 def test_no_time_left(linked, analytics, today):
     assert RunSyncService.call(deadline=0) == []
+
+
+def test_inspects_pages_of_synced_property(linked, analytics, inspector, add_page, today, deadline):
+    add_page("/")
+    [outcome] = RunSyncService.call(deadline=deadline)
+    assert outcome.inspected == 1
+    assert RunSyncService.call(deadline=deadline) == []
+
+
+def test_failed_property_is_not_inspected(linked, analytics, inspector, add_page, today, deadline):
+    add_page("/")
+    analytics.broken[DOMAIN_SITE] = SearchConsoleError("Brak dostępu.")
+    RunSyncService.call(deadline=deadline)
+    assert inspector.calls == []
+
+
+def test_inspection_failure_is_saved(linked, analytics, inspector, add_page, today, deadline):
+    page = add_page("/")
+    inspector.broken[page.url] = SearchConsoleError("Limit.", 429)
+    [outcome] = RunSyncService.call(deadline=deadline)
+    linked.refresh_from_db()
+    assert (outcome.error, linked.last_error) == ("Limit.", "Limit.")

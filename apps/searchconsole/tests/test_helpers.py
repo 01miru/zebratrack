@@ -4,8 +4,20 @@ from datetime import date
 import pytest
 
 from apps.searchconsole.client import Site
-from apps.searchconsole.helpers import BAD, GOOD, difference, linked_rows, performance_context
+from apps.searchconsole.helpers import (
+    BAD,
+    GOOD,
+    difference,
+    indexing_context,
+    link_sections,
+    linked_rows,
+    performance_context,
+)
+from apps.searchconsole.models import LinkImport, LinkRow
 from apps.searchconsole.services import (
+    IndexingReason,
+    IndexingReport,
+    LinkSummary,
     LinkedProperty,
     Metrics,
     PerformancePeriod,
@@ -98,3 +110,30 @@ def test_tables(report):
 def test_report_without_data(project):
     report = PerformanceReport(project)
     assert performance_context(report) == {"report": report}
+
+
+def test_indexing_context(project):
+    reasons = [IndexingReason("Strona z przekierowaniem", False, 1), IndexingReason("", True, 3)]
+    context = indexing_context(IndexingReport(project, total=10, indexed=3, not_indexed=1, reasons=reasons))
+    assert [card["value"] for card in context["cards"]] == ["10", "3", "1", "6"]
+    assert context["cards"][1]["note"] == "75,0%"
+    assert f"page__project__id__exact={project.pk}&coverage_state=Strona+z+prz" in context["reasons"][0]["url"]
+    assert context["reasons"][1]["url"] == ""
+
+
+@pytest.mark.parametrize(
+    ("kind", "row", "cells"),
+    [
+        ("sites", {"value": "blog.pl", "links": 1200, "related": 3}, ["blog.pl", "1 200", "3"]),
+        ("pages", {"value": "https://a.pl/", "links": 5, "related": 2}, ["https://a.pl/", "5", "2"]),
+        ("internal", {"value": "https://a.pl/", "links": 5}, ["https://a.pl/", "5"]),
+        ("latest", {"value": "https://b.pl/", "crawled_on": date(2026, 12, 1)}, ["https://b.pl/", "1 grudnia 2026"]),
+        ("sample", {"value": "https://b.pl/"}, ["https://b.pl/", "–"]),
+    ],
+)
+def test_link_sections(linked, kind, row, cells):
+    link_import = LinkImport.objects.create(property=linked, kind=kind, row_count=1)
+    [section] = link_sections([LinkSummary(link_import, [LinkRow(link_import=link_import, **row)])])
+    assert [cell["content"] for cell in section["table"]["rows"][0]] == cells
+    assert len(section["table"]["headers"]) == len(cells)
+    assert f"link_import__kind__exact={kind}" in section["url"]
