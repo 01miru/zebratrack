@@ -20,3 +20,6 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Crawler w testach nie czeka między żądaniami.
 SEO_CRAWL_DELAY = 0
+
+# Testy nie używają prawdziwego klucza Google z .env.
+GSC_CREDENTIALS_FILE = ""

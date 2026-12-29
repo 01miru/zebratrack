@@ -89,6 +89,13 @@ SEO_CRAWL_DELAY = float(os.environ.get("SEO_CRAWL_DELAY", "0.5"))
 # Tylko do lokalnych testów: pozwala crawlować adresy w sieci prywatnej (np. http://127.0.0.1).
 SEO_CRAWL_ALLOW_PRIVATE = env_bool("SEO_CRAWL_ALLOW_PRIVATE", False)
 
+# Google Search Console: ścieżka do klucza JSON konta usługi (sekret, trzymaj go poza katalogiem projektu).
+GSC_CREDENTIALS_FILE = os.environ.get("GSC_CREDENTIALS_FILE", "")
+# Blokada komendy `manage.py sync_search_console` uruchamianej z crona.
+GSC_SYNC_LOCK_FILE = os.environ.get(
+    "GSC_SYNC_LOCK_FILE", os.path.join(tempfile.gettempdir(), "zebratrack-sync-gsc.lock")
+)
+
 INSTALLED_APPS = [
     # Unfold musi być przed django.contrib.admin, aby nadpisać jego szablony.
     "unfold",
@@ -103,6 +110,7 @@ INSTALLED_APPS = [
     "apps.healthcheck",
     "apps.analytics",
     "apps.seo",
+    "apps.searchconsole",
     "apps.accounts",
 ]
 
@@ -239,6 +247,12 @@ UNFOLD = {
                         "icon": "folder",
                         "link": reverse_lazy("admin:tracking_project_changelist"),
                     },
+                    {
+                        "title": "Search Console",
+                        "icon": "add_link",
+                        "link": reverse_lazy("searchconsole:properties"),
+                        "permission": lambda request: request.user.has_perm("searchconsole.view_searchconsoleproperty"),
+                    },
                 ],
             },
             {
@@ -249,6 +263,12 @@ UNFOLD = {
                         "title": "Analiza SEO",
                         "icon": "query_stats",
                         "link": reverse_lazy("analytics:seo_dashboard"),
+                        "permission": lambda request: request.user.has_perm("tracking.view_project"),
+                    },
+                    {
+                        "title": "Skuteczność w Google",
+                        "icon": "travel_explore",
+                        "link": reverse_lazy("searchconsole:performance"),
                         "permission": lambda request: request.user.has_perm("tracking.view_project"),
                     },
                     {

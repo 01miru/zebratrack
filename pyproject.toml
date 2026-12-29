@@ -7,6 +7,7 @@ dependencies = [
     "django>=6.1.4",
     "django-unfold>=0.112.0",
     "extruct>=0.18.0",
+    "google-auth>=2.47,<2.48",
     "python-dotenv>=1.2.4",
     "reportlab>=4.4,<5",
     "requests>=2.34.2",
@@ -25,6 +26,7 @@ dev = [
 
 [tool.uv]
 # Nowsze w3lib (zależność extruct) wymaga frostwork (Rust), który na serwerze trzeba by kompilować.
+# Z tego samego powodu google-auth (wyżej, w dependencies) jest poniżej 2.48: nowsze wymagają cryptography.
 constraint-dependencies = ["w3lib<2.5"]
 
 [tool.ruff]
