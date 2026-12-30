@@ -44,7 +44,8 @@ def test_session_crossing_periods_counted_once(project, make_pageview):
 def test_query_count_does_not_grow_with_pageviews(project, make_pageview, django_assert_max_num_queries):
     for index in range(20):
         make_pageview(f"s{index % 4}", f"/p{index}", minutes=index)
-    with django_assert_max_num_queries(8):
+    # 8 stałych zapytań + po jednym o wcześniejsze sesje na każdy z dwóch okresów (na 5000 sesji).
+    with django_assert_max_num_queries(10):
         SeoReportService.call(project=project, days=7, now=NOW)
 
 

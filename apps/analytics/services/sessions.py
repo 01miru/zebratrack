@@ -2,10 +2,10 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from itertools import batched
 from urllib.parse import urlsplit
 
-from django.db.models import Count, Exists, F, OuterRef, QuerySet, Subquery, Window
+from django.db.models import Count, F, Min, QuerySet, Window
 from django.db.models.functions import RowNumber
 from django.utils import timezone
 
@@ -47,7 +47,13 @@ class SessionEntriesService(BaseService[Sessions]):
 
     Sesja należy do okresu, w którym ma pierwszą odsłonę; jej odsłony liczone są także po końcu okresu.
     Agregacja odbywa się w bazie: do Pythona trafia jeden wiersz na sesję.
+
+    Zapytania celowo nie mają podzapytań skorelowanych ani złączeń tabeli z samą sobą: przy nieaktualnych
+    statystykach (np. nowy projekt) PostgreSQL wykonywał je pętlami o koszcie rosnącym z kwadratem ruchu.
     """
+
+    # Ile identyfikatorów sesji trafia do jednego zapytania o wcześniejsze odsłony.
+    batch_size = 5000
 
     def __init__(self, project: Project, period: ReportPeriod) -> None:
         self.project = project
@@ -55,56 +61,39 @@ class SessionEntriesService(BaseService[Sessions]):
 
     def execute(self) -> Sessions:
         """Zwraca sesje okresu."""
-        return {row[0]: self.entry(*row) for row in self.rows()}
+        sessions = {row[0]: self.entry(*row) for row in self.rows()}
+        for session_id in self.started_earlier(list(sessions)):
+            del sessions[session_id]
+        return sessions
 
     def pageviews(self) -> QuerySet[PageView]:
         """Odsłony projektu (bez zdarzeń opuszczenia strony)."""
         return PageView.objects.filter(project=self.project, event=PageView.Event.PAGEVIEW).order_by()
 
-    def same_session(self) -> QuerySet[PageView]:
-        """Odsłony sesji z zapytania zewnętrznego."""
-        return self.pageviews().filter(session_id=OuterRef("session_id"))
-
-    def started_earlier(self) -> Exists:
-        """Czy sesja ma odsłonę sprzed początku okresu (zaczęła się wcześniej)."""
-        return Exists(self.same_session().filter(received_at__lt=self.period.start))
-
-    def pageview_count(self) -> Subquery:
-        """Liczba odsłon sesji od początku okresu (bez górnej granicy)."""
-        counts = (
-            self.same_session()
-            .filter(received_at__gte=self.period.start)
-            .values("session_id")
-            .annotate(count=Count("pk"))
-            .values("count")
-        )
-        return Subquery(counts)
-
-    def first_pageviews(self) -> QuerySet[PageView, dict[str, Any]]:
-        """Identyfikatory pierwszych w okresie odsłon każdej sesji."""
-        first = Window(
-            RowNumber(),
-            partition_by=F("session_id"),
-            order_by=(F("received_at").asc(), F("pk").asc()),
-        )
-        return (
-            self.pageviews()
-            .filter(received_at__gte=self.period.start, received_at__lt=self.period.end)
-            .annotate(rank=first)
-            .filter(rank=1)
-            .values("pk")
-        )
+    def started_earlier(self, session_ids: list[str]) -> set[str]:
+        """Zwraca te z podanych sesji, które mają odsłonę sprzed początku okresu."""
+        earlier = self.pageviews().filter(received_at__lt=self.period.start)
+        found: set[str] = set()
+        for batch in batched(session_ids, self.batch_size, strict=False):
+            found.update(earlier.filter(session_id__in=batch).values_list("session_id", flat=True).distinct())
+        return found
 
     def rows(self):
-        """Zwraca pierwsze odsłony sesji rozpoczętych w okresie wraz z liczbą odsłon sesji.
+        """Zwraca pierwsze odsłony sesji od początku okresu wraz z liczbą odsłon sesji (jeden przebieg tabeli).
 
-        Podzapytania skorelowane liczone są tylko dla pierwszych odsłon (jeden wiersz na sesję).
+        Koniec okresu sprawdza funkcja okna (`first_at`), a nie zwykły filtr `received_at`: ten zadziałałby
+        przed zliczeniem i pominął odsłony sesji po końcu okresu.
         """
+        session = F("session_id")
         return (
             self.pageviews()
-            .filter(pk__in=self.first_pageviews())
-            .exclude(self.started_earlier())
-            .annotate(session_pageviews=self.pageview_count())
+            .filter(received_at__gte=self.period.start)
+            .annotate(
+                rank=Window(RowNumber(), partition_by=session, order_by=(F("received_at").asc(), F("pk").asc())),
+                first_at=Window(Min("received_at"), partition_by=session),
+                session_pageviews=Window(Count("pk"), partition_by=session),
+            )
+            .filter(rank=1, first_at__lt=self.period.end)
             .values_list("session_id", "url", "title", "source_kind", "source_host", "received_at", "session_pageviews")
             .iterator(chunk_size=5000)
         )
