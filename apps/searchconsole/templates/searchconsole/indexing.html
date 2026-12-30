@@ -1,0 +1,89 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% include "panel/includes/accent_styles.html" %}
+    <style>
+        .zt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--color-base-200); }
+        .zt-row:first-child { border-top: 0; padding-top: 0; }
+        .dark .zt-row { border-color: var(--color-base-800); }
+        .zt-row-name { flex: 1 1 240px; overflow-wrap: anywhere; }
+        .zt-cell-wrap td:not(.text-right) { min-width: 176px; white-space: normal; overflow-wrap: anywhere; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <div class="zt-page">
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not report %}
+        {% component "panel/includes/empty_state.html" with icon="folder_open" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć raport.
+        {% endcomponent %}
+    {% elif not report.total %}
+        {% component "panel/includes/empty_state.html" with icon="map" %}
+            Projekt {{ report.project.name }} nie ma jeszcze listy stron. Sprawdzamy strony z mapy witryny, więc najpierw
+            <a href="{% url 'seo_panel:audit' %}?project={{ report.project.pk }}" class="text-primary-600 dark:text-primary-500">uruchom audyt SEO</a>.
+        {% endcomponent %}
+    {% else %}
+        <p class="flex items-center gap-2 text-subtle mb-4">
+            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+            <span>{% if report.last_inspected %}Ostatnie sprawdzenie: {{ report.last_inspected|date:"j E Y, H:i" }}. Każda strona jest sprawdzana co 7 dni.{% else %}Strony czekają na sprawdzenie. Zrobi to cron, gdy projekt ma podpiętą usługę Search Console.{% endif %}</span>
+        </p>
+
+        <div class="grid gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
+            {% for card in cards %}
+                {% component "unfold/components/card.html" with size="md" %}
+                    <div class="flex flex-col gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="zt-tile zt-tone-{{ card.tone }}" aria-hidden="true"><span class="material-symbols-outlined">{{ card.icon }}</span></span>
+                            <span class="text-subtle">{{ card.label }}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-semibold text-2xl text-important tabular-nums">{{ card.value }}</span>
+                            {% if card.note %}<span class="text-subtle tabular-nums">{{ card.note }} sprawdzonych</span>{% endif %}
+                        </div>
+                    </div>
+                {% endcomponent %}
+            {% endfor %}
+        </div>
+
+        {% if reasons %}
+            {% component "unfold/components/card.html" with title_icon="manage_search" title="Stan stron" description="Powody podane przez Google. Dotyczy stron z mapy witryny, więc liczby różnią się od raportu w Search Console." %}
+                {% for row in reasons %}
+                    <div class="zt-row">
+                        <span class="zt-row-name">
+                            {% if row.url and perms.searchconsole.view_urlinspection %}<a href="{{ row.url }}" class="text-primary-600 dark:text-primary-500">{{ row.reason.label }}</a>{% else %}{{ row.reason.label|default:"Bez podanego powodu" }}{% endif %}
+                        </span>
+                        {% if row.reason.is_indexed %}
+                            <span class="zt-badge zt-tone-green"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Zindeksowane</span>
+                        {% else %}
+                            <span class="zt-badge zt-tone-orange"><span class="material-symbols-outlined" aria-hidden="true">block</span>Niezindeksowane</span>
+                        {% endif %}
+                        <span class="text-right text-important tabular-nums" style="min-width: 64px">{{ row.pages }}</span>
+                    </div>
+                {% endfor %}
+                {% if perms.searchconsole.view_urlinspection %}
+                    <div class="zt-row">
+                        <a href="{{ not_indexed_url }}" class="text-primary-600 dark:text-primary-500">Lista stron niezindeksowanych</a>
+                        <a href="{{ all_url }}" class="text-primary-600 dark:text-primary-500">Wszystkie sprawdzone strony</a>
+                    </div>
+                {% endif %}
+            {% endcomponent %}
+        {% endif %}
+    {% endif %}
+    </div>
+{% endblock %}

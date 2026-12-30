@@ -1,0 +1,102 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% include "panel/includes/accent_styles.html" %}
+    <style>
+        .zt-chart { height: 240px; }
+        .zt-kpi-value { margin-top: auto; }
+        .zt-hint { display: inline-flex; margin-left: auto; cursor: help; }
+        .zt-hint > .material-symbols-outlined { font-size: 16px; }
+        .zt-change { font-size: 12px; }
+        /* Długie frazy i adresy zawijają się; gdy brakuje miejsca, tabela przewija się w bok. */
+        .zt-cell-wrap td:not(.text-right) { min-width: 176px; white-space: normal; overflow-wrap: anywhere; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <div class="zt-page">
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not report %}
+        {% component "panel/includes/empty_state.html" with icon="folder_open" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby zobaczyć raport.
+        {% endcomponent %}
+    {% elif not report.period %}
+        {% component "panel/includes/empty_state.html" with icon="travel_explore" %}
+            Projekt {{ report.project.name }} nie ma jeszcze danych z Google.
+            {% if perms.searchconsole.view_searchconsoleproperty %}
+                <a href="{% url 'searchconsole:properties' %}?project={{ report.project.pk }}" class="text-primary-600 dark:text-primary-500">Podepnij Search Console albo sprawdź stan synchronizacji</a>.
+            {% endif %}
+        {% endcomponent %}
+    {% else %}
+        <p class="flex items-center gap-2 text-subtle mb-4">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span>{{ report.project.name }} · {{ period_label }} ·
+                {% if report.previous %}zmiany względem poprzednich {{ report.period.days }} dni{% else %}bez porównania, bo historia jest jeszcze pobierana{% endif %}</span>
+        </p>
+        {% if report.page %}
+            <p class="flex flex-wrap items-center gap-2 mb-4">
+                <span class="text-important" style="overflow-wrap: anywhere">Strona: {{ report.page }}</span>
+                <a href="{{ all_pages_url }}" class="text-primary-600 dark:text-primary-500">Pokaż wszystkie strony</a>
+            </p>
+        {% endif %}
+
+        <div class="grid gap-4 mb-6 md:grid-cols-2 xl:grid-cols-4">
+            {% for kpi in kpis %}
+                {% include "analytics/includes/kpi_card.html" %}
+            {% endfor %}
+        </div>
+
+        {% if not report.summary.impressions %}
+            {% component "panel/includes/empty_state.html" with icon="search_off" %}
+                Brak wyświetleń w Google w wybranym okresie.
+            {% endcomponent %}
+        {% else %}
+            <div class="grid gap-4 mb-6 lg:grid-cols-2">
+                {% component "unfold/components/card.html" with title_icon="ads_click" title="Kliknięcia dziennie" %}
+                    <div class="zt-chart">
+                        {% component "unfold/components/chart/line.html" with data=clicks_chart class="h-full" %}{% endcomponent %}
+                    </div>
+                {% endcomponent %}
+                {% component "unfold/components/card.html" with title_icon="visibility" title="Wyświetlenia dziennie" %}
+                    <div class="zt-chart">
+                        {% component "unfold/components/chart/line.html" with data=impressions_chart class="h-full" %}{% endcomponent %}
+                    </div>
+                {% endcomponent %}
+            </div>
+
+            {% if report.pages %}
+                <div class="mb-6 zt-cell-wrap">
+                    {% component "unfold/components/card.html" with title_icon="description" title="Strony" description="Top 50 wg kliknięć. Kliknij stronę, aby zobaczyć jej frazy." %}
+                        {% component "unfold/components/table.html" with table=pages_table card_included=1 striped=1 %}{% endcomponent %}
+                    {% endcomponent %}
+                </div>
+            {% endif %}
+
+            <div class="mb-6 zt-cell-wrap">
+                {% component "unfold/components/card.html" with title_icon="search" title="Frazy" description="Top 50 wg kliknięć. Google ukrywa rzadkie frazy, więc ich suma bywa niższa niż wynik powyżej." %}
+                    {% if report.queries %}
+                        {% component "unfold/components/table.html" with table=queries_table card_included=1 striped=1 %}{% endcomponent %}
+                    {% else %}
+                        <p class="text-subtle">Google nie udostępnił fraz z tego okresu.</p>
+                    {% endif %}
+                {% endcomponent %}
+            </div>
+        {% endif %}
+    {% endif %}
+    </div>
+{% endblock %}

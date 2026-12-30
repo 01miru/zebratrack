@@ -60,4 +60,12 @@
     </ol>
     <p class="text-sm text-base-500">ZIP zawiera klucz serwerowy (sekret): nie udostępniaj go publicznie.</p>
 </div>
+{% if perms.searchconsole.view_searchconsoleproperty %}
+<div class="border border-base-200 rounded-default shadow-xs mt-6 p-4 dark:border-base-800">
+    <h2 class="font-semibold mb-2 text-important">Google Search Console</h2>
+    <p class="mb-3 text-sm">Podepnij usługi Search Console witryn tego projektu (własne albo klienta).</p>
+    <a href="{% url 'searchconsole:properties' %}?project={{ original.pk }}"
+       class="bg-primary-600 font-medium inline-block px-3 py-2 rounded-default text-sm text-white">Połącz Search Console</a>
+</div>
+{% endif %}
 {% endif %}

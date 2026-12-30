@@ -3,8 +3,8 @@ from unfold.widgets import UnfoldAdminSelectWidget
 
 from apps.tracking.models import Project
 
-PERIOD_CHOICES = [(7, "Ostatnie 7 dni"), (28, "Ostatnie 28 dni"), (90, "Ostatnie 90 dni")]
-DEFAULT_PERIOD = 28
+PERIOD_CHOICES = [(7, "Ostatnie 7 dni"), (14, "Ostatnie 14 dni"), (28, "Ostatnie 28 dni"), (90, "Ostatnie 90 dni")]
+DEFAULT_PERIOD = 7
 
 
 class ReportFilterForm(forms.Form):

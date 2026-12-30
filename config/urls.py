@@ -24,6 +24,7 @@ urlpatterns = [
     # Własne strony panelu muszą być przed admin.site.urls.
     path("admin/analytics/", include("apps.analytics.urls")),
     path("admin/audyt-seo/", include("apps.seo.urls")),
+    path("admin/search-console/", include("apps.searchconsole.urls")),
     path("admin/", admin.site.urls),
     path("collect/", include("apps.tracking.urls")),
     path("health/", include("apps.healthcheck.urls")),

@@ -1,0 +1,114 @@
+{% extends "admin/base_site.html" %}
+{% load unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    {% include "panel/includes/accent_styles.html" %}
+    <style>
+        .zt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--color-base-200); }
+        .zt-row:first-child { border-top: 0; padding-top: 0; }
+        .dark .zt-row { border-color: var(--color-base-800); }
+        .zt-row-name { flex: 1 1 240px; overflow-wrap: anywhere; }
+        .zt-steps { list-style: decimal; padding-left: 20px; }
+        .zt-steps li { margin-bottom: 8px; }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+    <div class="zt-page">
+    <form method="get" class="flex flex-col gap-3 mb-6 lg:flex-row items-center">
+        {% for field in form %}
+            <label class="flex items-center gap-2 w-full">
+                <span class="font-semibold text-important whitespace-nowrap">{{ field.label }}</span>
+                {{ field }}
+            </label>
+        {% endfor %}
+        {% component "unfold/components/button.html" with submit=1 %}Pokaż{% endcomponent %}
+    </form>
+
+    {% if not report %}
+        {% component "panel/includes/empty_state.html" with icon="folder_open" %}
+            Brak projektów. Dodaj projekt w sekcji „Projekty”, aby podpiąć Search Console.
+        {% endcomponent %}
+    {% else %}
+        {% if report.error %}
+            <p class="mb-6 text-red-600 dark:text-red-400" role="alert">{{ report.error }}</p>
+        {% endif %}
+
+        <div class="mb-6">
+            {% component "unfold/components/card.html" with title_icon="link" title="Podpięte usługi" description="Z tych usług cron codziennie pobiera frazy, kliknięcia i wyświetlenia stron projektu." %}
+                {% for row in linked %}
+                    <div class="zt-row">
+                        <div class="zt-row-name">
+                            <span class="text-important">{{ row.property.site_url }}</span>
+                            <p class="text-subtle">
+                                {% if not row.property.last_synced_at %}
+                                    Czeka na pierwszą synchronizację.
+                                {% else %}
+                                    Ostatnia synchronizacja: {{ row.property.last_synced_at|date:"j E Y, H:i" }}.
+                                    {% if row.property.synced_from %}Historia od {{ row.property.synced_from|date:"j E Y" }}{% if not row.property.history_complete %} (pobieranie trwa){% endif %}.{% endif %}
+                                {% endif %}
+                            </p>
+                            {% if row.property.last_error %}<p class="text-red-600 dark:text-red-400">{{ row.property.last_error }}</p>{% endif %}
+                        </div>
+                        <span class="zt-badge zt-tone-{{ row.tone }}"><span class="material-symbols-outlined" aria-hidden="true">{{ row.icon }}</span>{{ row.label }}</span>
+                        {% if perms.searchconsole.delete_searchconsoleproperty %}
+                            <form method="post" action="{% url 'searchconsole:unlink' report.project.pk row.property.pk %}" onsubmit="return confirm('Odpięcie usunie też pobrane statystyki tej usługi. Kontynuować?')">
+                                {% csrf_token %}
+                                {% component "unfold/components/button.html" with submit=1 size="sm" variant="secondary" icon="link_off" %}Odepnij{% endcomponent %}
+                            </form>
+                        {% endif %}
+                    </div>
+                {% empty %}
+                    <p class="text-subtle">Projekt nie ma jeszcze podpiętej usługi.</p>
+                {% endfor %}
+            {% endcomponent %}
+        </div>
+
+        {% if perms.searchconsole.add_searchconsoleproperty %}
+            {% if not report.error %}
+                <div class="mb-6">
+                    {% component "unfold/components/card.html" with title_icon="add_link" title="Dostępne usługi" description="Usługi, do których konto ZebraTrack ma dostęp i które obejmują witryny projektu." %}
+                        {% for site in report.available %}
+                            <div class="zt-row">
+                                <span class="zt-row-name text-important">{{ site.site_url }}</span>
+                                {% if site.is_restricted %}<span class="zt-badge zt-tone-orange"><span class="material-symbols-outlined" aria-hidden="true">warning</span>Ograniczone uprawnienia</span>{% endif %}
+                                <form method="post" action="{% url 'searchconsole:link' report.project.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="site_url" value="{{ site.site_url }}">
+                                    {% component "unfold/components/button.html" with submit=1 size="sm" icon="add_link" %}Podepnij{% endcomponent %}
+                                </form>
+                            </div>
+                        {% empty %}
+                            <p class="text-subtle">
+                                {% if report.origins %}
+                                    Brak usług do podpięcia dla witryn: {{ report.origins|join:", " }}.
+                                    Dodaj konto ZebraTrack w Search Console według instrukcji poniżej.
+                                {% else %}
+                                    Projekt nie ma dozwolonych witryn. Dodaj Origin witryny na stronie projektu.
+                                {% endif %}
+                            </p>
+                        {% endfor %}
+                    {% endcomponent %}
+                </div>
+            {% endif %}
+
+            {% if report.account_email %}
+                {% component "unfold/components/card.html" with title_icon="key" title="Jak dać dostęp do Search Console" description="Robi to właściciel usługi: Ty albo klient na swoim koncie Google." %}
+                    <ol class="zt-steps">
+                        <li>Otwórz <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-500">Search Console → Ustawienia → Użytkownicy i uprawnienia</a> i wybierz usługę witryny.</li>
+                        <li>Kliknij <em>Dodaj użytkownika</em> i wklej adres: <code>{{ report.account_email }}</code></li>
+                        <li>Wybierz uprawnienie <em>Pełne</em>. Przy ograniczonym może zabraknąć danych o indeksowaniu.</li>
+                        <li>Wróć tutaj i odśwież stronę: usługa pojawi się na liście dostępnych.</li>
+                    </ol>
+                    <p class="text-subtle">Właściciel może w każdej chwili odebrać dostęp, usuwając tego użytkownika.</p>
+                {% endcomponent %}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+    </div>
+{% endblock %}

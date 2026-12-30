@@ -217,7 +217,7 @@ to nie jest panel klientów z izolacją użytkowników na poziomie projektu.
 
 Strona /admin/analytics/seo/ (menu „Analiza” → „Analiza SEO” albo link
 w liście projektów) pokazuje raport dla wybranego projektu za ostatnie
-7, 28 lub 90 dni, z porównaniem KPI do poprzedniego okresu: sesje,
+7, 14, 28 lub 90 dni, z porównaniem KPI do poprzedniego okresu: sesje,
 odsłony, odwiedzający, ruch z wyszukiwarek i asystentów AI, odrzucenia,
 konwersje, trend dzienny wg kanału, strony docelowe, wyszukiwarki,
 domeny odsyłające, konwersje wg kanału wejścia i audyt tytułów (brak,
@@ -232,7 +232,7 @@ w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
 
 ### Raport PDF dla klienta
 
-W panelu **Analiza → Analiza SEO** wybierz projekt i ostatnie 7, 28 lub 90 dni,
+W panelu **Analiza → Analiza SEO** wybierz projekt i ostatnie 7, 14, 28 lub 90 dni,
 a następnie kliknij **Pobierz PDF**. Przycisk korzysta bezpośrednio z pól
 formularza. Raport wymaga tego samego uprawnienia `tracking.view_project`
 co widok analizy.
@@ -307,6 +307,62 @@ otwarte), projektu, reguły i priorytetu oraz akcje „Ignoruj” i „Przywró�
 w podsumowaniu. Kolejka i historia crawli są w /admin/seo/seocrawl/,
 a dane stron w /admin/seo/seopage/.
 
+### Google Search Console
+
+Strona /admin/search-console/uslugi/ (menu „Konfiguracja” → „Search Console”)
+podpina do projektu usługi Search Console, także te założone przez klienta.
+ZebraTrack czyta dane jednym kontem usługi Google (service account), z zakresem tylko
+do odczytu.
+
+Konfiguracja (raz na instalację):
+
+1. W Google Cloud Console utwórz projekt i włącz „Google Search Console API”.
+2. Utwórz konto usługi (IAM → Service Accounts, bez ról) i pobierz klucz JSON.
+3. Zapisz klucz na serwerze poza katalogiem projektu, z prawami 600, i podaj
+   ścieżkę w `.env`: `GSC_CREDENTIALS_FILE=/sciezka/gsc.json`.
+
+Dla każdej witryny właściciel usługi dodaje w Search Console e-mail konta
+usługi (widać go w panelu) jako użytkownika z uprawnieniem „Pełne”. Usługa
+pojawia się wtedy na liście do podpięcia, o ile obejmuje któryś Origin
+projektu: usługa domenowa obejmuje subdomeny, a prefiks URL tylko ten sam
+protokół i host. Podpinanie wymaga uprawnienia
+searchconsole.add_searchconsoleproperty, odpinanie
+searchconsole.delete_searchconsoleproperty. Odpięcie usuwa też pobrane
+statystyki.
+
+Statystyki pobiera komenda `sync_search_console` uruchamiana z crona
+(sekcja 6): raz na dobę ostatnie 10 dni (Google publikuje dane po 2-3 dniach),
+a w pozostałym czasie historię dzień po dniu wstecz, do 16 miesięcy. Dane
+trafiają do dwóch tabel: `PagePerformance` (kliknięcia, wyświetlenia i średnia
+pozycja strony w danym dniu) i `QueryPerformance` (to samo w podziale na
+frazy). Google ukrywa rzadkie frazy, więc suma fraz bywa niższa niż wynik
+strony, i zwraca najwyżej 50 tys. wierszy na dzień. Zapisywane są tylko strony
+z Originów projektu. Witrynę objętą kilkoma usługami pobiera usługa podpięta
+najwcześniej, a dodanie Originu powoduje ponowne pobranie historii. Stan
+i błędy synchronizacji widać na stronie Search Console.
+
+Raport /admin/search-console/skutecznosc/ (menu „Analiza” → „Skuteczność
+w Google”, uprawnienie tracking.view_project) pokazuje kliknięcia,
+wyświetlenia, CTR, średnią pozycję oraz po 50 najważniejszych stron i fraz.
+Kliknięcie strony zawęża raport do jej fraz. Okres kończy się ostatnim dniem
+z danymi Google, a porównanie z poprzednim okresem pojawia się, gdy jego
+historia jest już pobrana.
+
+Raport /admin/search-console/indeksowanie/ pokazuje strony zindeksowane
+i niezindeksowane z przyczynami podanymi przez Google. API nie udostępnia
+gotowego raportu, więc ta sama komenda `sync_search_console` sprawdza po kolei
+strony z mapy witryny (z audytu SEO, który trzeba najpierw uruchomić): do 1800
+na dobę dla usługi, każdą co 7 dni. Liczby różnią się od raportu w Search
+Console, bo Google uwzględnia też adresy spoza mapy witryny.
+
+Linków API nie udostępnia wcale. Na stronie /admin/search-console/linki/
+importuje się pliki CSV wyeksportowane z raportu „Linki” (uprawnienie
+searchconsole.add_linkimport): linkujące witryny, linkowane strony, najnowsze
+i przykładowe linki oraz linki wewnętrzne. Nowy plik zastępuje poprzedni tego
+samego rodzaju. Google nie dokumentuje nagłówków tych plików, więc kolumny są
+rozpoznawane po zawartości. Eksport tekstów linków nie jest obsługiwany.
+Plik może mieć do 30 MB; taki rozmiar musi też przepuszczać serwer WWW.
+
 ## 6. PostgreSQL i produkcja
 
 SQLite jest do lokalnego developmentu. Przy równoległym ruchu
@@ -339,6 +395,9 @@ POSTGRES_PORT=5432
 # SEO_CRAWL_DELAY=0.5
 # Tylko lokalnie, do crawlowania http://127.0.0.1:
 # SEO_CRAWL_ALLOW_PRIVATE=1
+# Google Search Console (opcjonalne): klucz konta usługi, poza katalogiem projektu
+# GSC_CREDENTIALS_FILE=/sciezka/gsc.json
+# GSC_SYNC_LOCK_FILE=/tmp/zebratrack-sync-gsc.lock
 ```
 
 Następnie:
@@ -363,6 +422,15 @@ przebieg jeszcze trwa, kolejny od razu się kończy. Plik blokady musi leżeć
 na dysku lokalnym serwera, na którym działa cron. Klienci z Cloudflare lub
 innym WAF mogą musieć dopuścić User-Agent `ZebraTrackBot`; zablokowany
 crawler zgłosi na ich stronach błędy pobrania.
+
+Dane z Google Search Console pobiera osobny wpis, np. co 30 minut:
+
+```cron
+*/30 * * * * cd /sciezka/do/projektu && .venv/bin/python manage.py sync_search_console --max-seconds 240
+```
+
+Częste uruchamianie przyspiesza tylko pobieranie historii; najnowsze dane
+każdej usługi i tak są pobierane raz na dobę.
 
 Uruchom Gunicorn za własnym reverse proxy z TLS, np. Nginx.
 Proxy musi serwować /static/ bezpośrednio z katalogu staticfiles/
