@@ -54,6 +54,15 @@ def test_session_counts_pageviews_after_period_end(project, period, make_pagevie
     assert not entry.bounced
 
 
+def test_earlier_sessions_are_excluded_across_batches(project, period, make_pageview, monkeypatch):
+    monkeypatch.setattr(SessionEntriesService, "batch_size", 1)
+    for session_id in ("old1", "old2"):
+        make_pageview(session_id, "/", days_ago=30)
+        make_pageview(session_id, "/koszyk")
+    make_pageview("new", "/")
+    assert list(SessionEntriesService.call(project, period)) == ["new"]
+
+
 @pytest.mark.parametrize(
     ("url", "path"),
     [("https://a.pl/x?utm_source=y", "/x"), ("https://a.pl", "/"), ("https://a.pl/", "/")],
