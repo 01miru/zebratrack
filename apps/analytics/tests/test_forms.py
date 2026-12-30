@@ -6,8 +6,13 @@ from apps.tracking.models import Project
 pytestmark = pytest.mark.django_db
 
 
-def test_valid_selection(project, other_project):
-    assert ReportFilterForm({"project": other_project.pk, "period": "7"}).resolve() == (other_project, 7)
+@pytest.mark.parametrize("days", [7, 14, 28, 90])
+def test_valid_selection(project, other_project, days):
+    assert ReportFilterForm({"project": other_project.pk, "period": str(days)}).resolve() == (other_project, days)
+
+
+def test_default_period_is_seven_days(project):
+    assert ReportFilterForm({}).resolve() == (project, 7)
 
 
 @pytest.mark.parametrize("data", [{}, {"project": "abc", "period": "5"}, {"project": "999999", "period": "x"}])

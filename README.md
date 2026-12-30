@@ -217,7 +217,7 @@ to nie jest panel klientów z izolacją użytkowników na poziomie projektu.
 
 Strona /admin/analytics/seo/ (menu „Analiza” → „Analiza SEO” albo link
 w liście projektów) pokazuje raport dla wybranego projektu za ostatnie
-7, 28 lub 90 dni, z porównaniem KPI do poprzedniego okresu: sesje,
+7, 14, 28 lub 90 dni, z porównaniem KPI do poprzedniego okresu: sesje,
 odsłony, odwiedzający, ruch z wyszukiwarek i asystentów AI, odrzucenia,
 konwersje, trend dzienny wg kanału, strony docelowe, wyszukiwarki,
 domeny odsyłające, konwersje wg kanału wejścia i audyt tytułów (brak,
@@ -232,7 +232,7 @@ w okresie. Wykresy korzystają z Chart.js wbudowanego w django-unfold.
 
 ### Raport PDF dla klienta
 
-W panelu **Analiza → Analiza SEO** wybierz projekt i ostatnie 7, 28 lub 90 dni,
+W panelu **Analiza → Analiza SEO** wybierz projekt i ostatnie 7, 14, 28 lub 90 dni,
 a następnie kliknij **Pobierz PDF**. Przycisk korzysta bezpośrednio z pól
 formularza. Raport wymaga tego samego uprawnienia `tracking.view_project`
 co widok analizy.
